@@ -82,7 +82,10 @@ grammarinator-report:
     awk -F', ' 'BEGIN{print "step,edges,seconds"} !/^#/{print $12 "," $13 "," $1}' {{afl_out}}/default/plot_data > {{out}}/grammarinator.csv
     # in batches: a long run's queue (full paths of 20k+ files) exceeds the command line length limit
     find {{afl_out}}/default/queue -maxdepth 1 -type f -print0 | xargs -0 {{cxx}}/bin/grammarinator-decode-sqlite -o {{build}}/tests
-    PATH={{gnu}}{{afl}}:$PATH {{afl}}/afl-plot {{afl_out}}/default {{afl_out}}-plot
+    # keep the decoded inputs next to the other results: build/ is lost with the container
+    rm -rf {{out}}/grammarinator-corpus && mkdir -p {{out}}/grammarinator-corpus && cp -a {{build}}/tests/. {{out}}/grammarinator-corpus/
+    # only graphs: a failure here must not fail the run
+    -PATH={{gnu}}{{afl}}:$PATH {{afl}}/afl-plot {{afl_out}}/default {{afl_out}}-plot
 
 # Both fuzzers in parallel (until Ctrl-C by default, or give e.g. 12h), then the report. Ctrl-C stops both cleanly.
 forever limit='inf': harness harness-afl grafl nautilus-build

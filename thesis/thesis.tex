@@ -413,14 +413,14 @@ Babel is a grammar translation framework for fuzzers and the main contribution o
     \label{fig:ir-arch}
 \end{figure}
 Babel is a modular multi-pass transpiler \ref{section:ir-multipass}.
-As is shown in \ref{fig:ir-arch} babel is build to work on adapters connected by an intermediate representation. This architecture was choosen so that for every new grammar format only a encoding or a decoding adapter have to be created. When a end user wants to make a grammar format available to be consumed the user has to write a encoder, a pice of software used to transform a given input to the Intermediate Representation, if the user wants to generate in a certain format the user has to write a decoder, a pice of software used to transofmr the Intermediate Representation to the desired output grammar format
+As is shown in \ref{fig:ir-arch} babel is build to work on adapters connected by an intermediate representation. This architecture was choosen so that for every new grammar format only a encoding or a decoding adapter have to be created. When a end user intends to make a grammar format available to be consumed the user has to write a encoder, a pice of software used to transform a given input to the Intermediate Representation, if the user wants to generate in a certain format the user has to write a decoder, a pice of software used to transofmr the Intermediate Representation to the desired output grammar format
 \begin{figure}[H]
     \centering
     \includegraphics[width=1.0\textwidth]{BabelControlFlow.png}
     \label{fig:babel-conflow}
     \caption{The Babel control flow}
 \end{figure}
-To use Babel first the user supplies the \emph{cli} with the source grammar files and a target grammar format. Then the \emph{cli} delegates to the \emph{core} which determines which decoder and encoder to use und supplies the \emph{encoder} with the source grammar files. the encoder transforms the grammar files and additional flags into the IR which make the \emph{core} execute the decoder with the generated IR tothen have the grammar in the resulting target format.
+To use Babel first the user supplies the \emph{cli} with the source grammar files and a target grammar format. Then the \emph{cli} delegates to the \emph{core} which determines which decoder and encoder to use und supplies the \emph{encoder} with the source grammar files. the encoder transforms the grammar files and additional flags into the IR which make the \emph{core} execute the decoder with the generated IR to then have the grammar in the resulting target format.
 \section{Intermediate Representation}
 The intermediate representation (IR) of Babel is the communication layer between the encoding and the decoding adapters (Section~\ref{section:ir-multipass}). It is built on EBNF (Section~\ref{section:ebnf}). Both describe context-free grammars, and both have shorthands for optional parts and repetitions. The IR is a recursive data structure with the following elements: terminals, nonterminals, sequences, alternatives, optionals, and repetitions.
 
@@ -437,23 +437,10 @@ EBNF was chosen because it keeps more information than BNF. Rewriting EBNF to BN
 Figure~\ref{fig:babel-ir} shows the structure of the IR. A grammar consists of rules. Each rule has a name and a list of alternatives, called \emph{options} in Babel. An option is a sequence of \emph{atoms}. Atoms are the smallest parts of a rule and can themselves contain options, which allows nesting.
 
 \paragraph{Structure.}
-The structural elements of Babel contain and organise atoms. At the top level, a
-\texttt{BabelIr} maps each rule name to a \texttt{BabelProduction}, which holds
-the alternatives of that rule. These alternatives are stored in a
-\texttt{BabelBlockList}, an ordered collection of options, each represented by a
-\texttt{BabelBlock}. A block is a single alternative of a rule and consists of
-an ordered sequence of atoms. Blocks are only valid inside a block list.
+The structural elements of Babel contain and organise atoms. At the top level, a \texttt{BabelIr} maps each rule name to a \texttt{BabelProduction}, which holds the alternatives of that rule. These alternatives are stored in a \texttt{BabelBlockList}, an ordered collection of options, each represented by a \texttt{BabelBlock}. A block is a single alternative of a rule and consists of an ordered sequence of atoms. Blocks are only valid inside a block list.
 
 \paragraph{Atoms.}
-Atoms are the elements from which a block is composed. The most basic are
-terminals (\texttt{BabelTerminal}), which match concrete text and take the form
-of a literal string, a range of characters or numbers, or a raw regular
-expression. Nonterminals (\texttt{BabelNonterminal}) instead refer to another
-rule by name. A \texttt{BabelBlockList} can also appear as an atom, in which
-case it expresses a nested block of alternatives. Finally, quantification is
-expressed by control structures, each of which wraps a single atom and specifies
-how often it may occur: \texttt{BabelOptional} permits zero or one occurrence,
-\texttt{BabelStar} zero or more, and \texttt{BabelPlus} one or more.
+Atoms are the elements from which a block is composed. The most basic are terminals (\texttt{BabelTerminal}), which match concrete text and take the form of a literal string, a range of characters or numbers, or a raw regular expression. Nonterminals (\texttt{BabelNonterminal}) instead refer to another rule by name. A \texttt{BabelBlockList} can also appear as an atom, in which case it expresses a nested block of alternatives. Finally, quantification is expressed by control structures, each of which wraps a single atom and specifies how often it may occur: \texttt{BabelOptional} permits zero or one occurrence, \texttt{BabelStar} zero or more, and \texttt{BabelPlus} one or more.
 
 \subsection{Example Translation}
 \begin{lstlisting}[caption={ANTLR Input}, label={lst:ir-ex-ant}]
@@ -468,17 +455,17 @@ Taking the example ANTLR grammar from Figure~\ref{lst:ir-ex-ant} which describes
     \label{fig:babel-ir-example}
 \end{figure}
 % TODO: Evaluate if this whole section should go into implementation. if not this might lead to a nasty split in reading flow
-\section{ANTLR Encoder}
-The ANTLR encoder works in multiple passes and uses different intermediate representations between each procesing step. At first each input file is parsed into a \emph{AntlrIr}, a representation in between the Abstract Syntax tree of the ANTLR grammar and the BabelIr. The AntlrIr production is like the BabelIr but including symbols like negations, wildcards and certain commands. The AntlrIr is then converted to the BabelIr by merging the AntlrIr representation of each file (grammars lexer and parser files) into BabelIr as well as expanding negations and wildcards. \\ 
+\section{Implementation}
+\subsection{ANTLR Encoder}
+The ANTLR encoder works in multiple passes and uses different intermediate representations between each procesing step. At first each input file is parsed to a parse tree using the antlr grammar from grammars-v4 \cite{antlr-gram-v4}.This parse tree is then, for each file, processed into the \emph{AntlrIr}, a representation in between the parse tree of the ANTLR grammar and the BabelIr. The AntlrIr production is like the BabelIr but including symbols like negations, wildcards and certain commands. The AntlrIr is then converted to the BabelIr by merging the AntlrIr representation of each file (grammars lexer and parser files) into BabelIr as well as expanding negations and wildcards. \\ 
 % This next paragraph might be in implementation 
 Negations and wildcards need information about all rules used in the grammar to accurately generate helper rules. Each helper rules is generated like the following 
 \begin{description}
     \item[Negation] for each negation a helper rule is generated with each possible rule, in this case all rules without the negated rule, being able to be generated at this position
     \item[Wildcard] a single wildcard rule is generated which can generate all possible rules
 \end{description}
-\section{Nautilus Decoder}
-The Nautilus decoder also works in multiple passes and uses Two different intermediate representations for processing. A first preprocessing pass by adding a START rule and a EOF rule. The first step, transforming BabelIr into NautilusIr, the EBNF operations of BabelIr are converted to BNF like operations for the Nautilus Grammar format. the Nautilus IR still stays nested. The second step , transforming NautilusIr to Rules is flattening the nested NautilusIR into named rules due to Nautilus not supporting nested rules. The last step is turning the Rules into python code. due to the Rules already being in the right BNF like format the last step is transforming the Rules into qualifiers like \textbf{ctx.rule("...", "...")}
-\section{Implementation}
+\subsection{Nautilus Decoder}
+The Nautilus decoder also works in multiple passes and uses two different intermediate representations for processing. A first preprocessing pass by adding a START rule and a EOF rule. The first step, transforming BabelIr into NautilusIr, the EBNF operations of BabelIr are converted to BNF like operations for the Nautilus Grammar format. the Nautilus IR still stays nested. The second step, transforming NautilusIr to Rules, is flattening the nested NautilusIR into named rules due to Nautilus not supporting nested rules. The last step is turning the Rules into python code. due to the Rules already being in the right BNF like format the last step is transforming the Rules into qualifiers like \textbf{ctx.rule("...", "...")}
 % Mention the stateful generator cause i like the idea. also that every process is required to have one bcs im paranoid of name colliding rules lol
 \section{Limitations of Babel}
 Babel and its IR are build to process and represent at most context free grammars \ref{section:cfg}. This means that, should a grammar format, require operations which need more a expressive grammar babel wont be able to accuratly represent the grammar format. For Example if an ANTLR grammar requires the use of actions or commands \ref{section:antlr} for the grammar to be valid it cannot generally be converted to CFG due to arbitrary code execution being present.
@@ -575,26 +562,47 @@ Table~\ref{tab:eval-completeness} shows the results. All 472 units were translat
     \caption{Results of the completeness test on the grammars-v4 corpus.}
     \label{tab:eval-completeness}
 \end{table}
+\newpage
 
 \section{Grammar Performance}
 \label{section:eval-performance}
 \paragraph{Goal}
-This test is used to verify the quality of generated grammars. This is achived through using the nautilus grammars, generated from the ANTLR grammars in the grammars-v4~\cite{grammars-v4} repository, and using Nautilus to generate a representative number of inputs from these grammars. these are evaluated by how many rules each input covered. A rule is seen as covered when antlr-parse recognizes that an input has entered a rule. The performance is measured by how high the percentage of covered rules, for every grammar and over a average of the whole test set, is. The higher the percentage the better the performance. The time it took for a coverage to be reached is not important in this test as it serves to verify that all rules can be reached by nautilus
+This test is used to verify the quality of generated grammars. This is achived through using the nautilus grammars, generated from the ANTLR grammars in the grammars-v4~\cite{grammars-v4} repository, and using Nautilus to generate a representative number of inputs from these grammars. these are evaluated by how many rules each input covered. A parser rule is counted as covered if the trace of \texttt{antlr4-parse} shows that the parser entered it for at least one input. A lexer rule is counted as covered if the parser consumed at least one of its tokens. Fragment, skipped and hidden-channel rules are not counted. Since rules are also counted for inputs with syntax errors, the metric measures which rules are reached, not whether the generated inputs are valid. The performance is measured by how high the percentage of covered rules, for every grammar and over a average of the whole test set, is. The higher the percentage the better the performance. The time it took for a coverage to be reached is not important in this test as it serves to verify that all rules can be reached by nautilus
 \paragraph{Setup}
-This test is using the \emph{babel/tests/nautilus-antlr-test} project and the a libafl nautilus fuzzer. Due to the notion of "how long" it takes the grammar and nautilus to cover most rules not being important for this test, just that it is prossible to reach most of the rules, there where some optimisations made to find rules faster and thus decrease the time needed for each test run. These changes are made in a way that should impace the performance of the fuzzer the least and increase the generation of "deep trees", which are trees with a large depth covering many rules. due to antlr-parse being a technical bottle neck (each execution taking 2 seconds) the optimisations aims to filter out less productive trees before checking the visited rules using antlr-parse. This is achived by cheaply generating a large amount of seeds which are then sorted by size and only a certain number of largest seeds are then actually processed by antlr-parse. \\
+This test is using the \emph{babel/tests/nautilus-antlr-test} project and the a libafl nautilus fuzzer. Due to the notion of "how long" it takes the grammar and nautilus to cover most rules not being important for this test, just that it is prossible to reach most of the rules, there where some optimisations made to find rules faster and thus decrease the time needed for each test run. These changes are made in a way that should impace the performance of the fuzzer the least and increase the generation of "deep trees", which are trees with a large depth covering many rules. due to antlr-parse being a technical bottle neck (each execution taking around 2 seconds) the optimisations aims to filter out less productive trees before checking the visited rules using antlr-parse. This is achived by cheaply generating a large amount of seeds which are then sorted by size and only a certain number of largest seeds are then processed by antlr-parse. \\
 Firstly each grammar from the grammars-v4 repository is translated from ANTLR into Nautilus. the nautilus fuzzer then generates a representative number of seeds for each generated grammar.These seeds are then fed to the antlr-parse tool to determine how much rules each seed visited. by determening how many rules each seed visited a set can be created of all the rules visited by the seeds. This can be used to calculate a coverage score for every grammar 
 % TODO: Explain this setup
 \paragraph{Results}
+Figure~\ref{fig:antlr-cov} shows the rule coverage of the $427$ of $472$ grammar units for which a measurement was obtained. The median coverage is $97.4\%$; 311 grammars ($72.8\%$) reach at least $90\%$, and $167$ reach full coverage. The mean is lower ($89.6\%$) because of a small number of low outliers: only $20$ grammars remain below $50\%$. The remaining $45$ units are not shown, as $30$ exceeded the time limit of three hours and $15$ produced no \texttt{antlr4-parse} trace. Even if all of them are counted as $0\%$ coverage, $311$ of $472$ units ($65.9\%$) reach at least $90\%$ and the median is $96.5\%$. Coverage tends to decrease for large grammars: for the $27$ measured grammars with more than $500$ rules, the median is $81.2\%$. Accordingly, the coverage over all rules pooled is $76.3\%$. These results indicate that, for most grammars in the corpus, Nautilus can reach the large majority of rules using the grammar generated by Babel.
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{AntlrCoverage1000.png}
-    \caption{Grammar Performance result with the auto space mode}
-    \label{fig:gram-perf-cov}
+    \includegraphics[width=0.8\textwidth]{AntlrCoverage1000.png}
+    \caption{Grammar Performance result using the auto space mode}
+    \label{fig:antlr-cov}
 \end{figure}
 
 \section{Compairson with ANTLR native fuzzer}
 \label{section:fuzz-comp}
-\paragraph{Goal} 
+\paragraph{Goal}
+This test serves to evaluate the performance of a generated nautilus grammar against the AFL++ greybox version of grammarinator \ref{section:grammarinator}
+\paragraph{Setup}
+As a fuzzing target the popular database SQLite \cite{sqlite} is used. SQLite was choosen as a target because, in constrast to many other SQL databases, is contained in one file which makes fuzzing easier as well as uses SQL which has a already made and maintained grammar inside the grammars-v4 repository. It is also relativly easy to set up and does not require network io and was configured to be running inside the memory. \\% TODO: Cite the exact grammar used here
+This test uses a nautilus fuzzer and a grammarinator fuzzer both fuzzing SQLite using the same harness. To ensure similar performance both use a \emph{forkserver} executor i.e. a target process which clones itself for each new test input rather than starting a new process for each input, as this increases throughput. Both fuzzers where ran for 48 hours one the same server inside of a docker container.
+\paragraph{Result}
+The results indicate that over a run of 48 hours greybox grammarinator with AFL++ can cover more edges inside of SQLite. It does so by being able execute the target with new inputs more often than Nautilus and LibAFL where able to do. We can also see inside of \ref{fig:naut-gram-comp-exec-log} that per execution nautilus made the coverage was larger than grammarinator. 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{NautGrammarinatorEdgesTimeLog.png}
+    \caption{Cumulative SQLite edge coverage of Nautilus and Grammarinator with AFL++ over 48 hours (logarithmic time axis). The first Grammarinator sample was recorded after 61 seconds.}
+    \label{fig:naut-gram-comp-time-log}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{NautGrammarinatorEdgesExecutions.png}
+    \caption{Cumulative SQLite edge coverage of Nautilus and Grammarinator with AFL++ over 48 hours (logarithmic time axis). Plottet against the execution count}
+    \label{fig:naut-gram-comp-exec-log}
+\end{figure}
 
 \chapter{Discussion}
 \label{chapter:discussion}

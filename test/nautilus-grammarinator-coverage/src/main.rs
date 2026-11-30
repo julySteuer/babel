@@ -170,14 +170,19 @@ fn main() {
         .target_bytes_converter(NautilusBytesConverter::new(&context))
         .build();
     let mut mgr = libafl::events::NopEventManager::new();
-    let mutator = HavocScheduledMutator::new(tuple_list!(
-        NautilusRandomMutator::new(&context),
-        NautilusRandomMutator::new(&context),
-        NautilusRandomMutator::new(&context),
-        NautilusRecursionMutator::new(&context),
-        NautilusSpliceMutator::new(&context),
-        NautilusSpliceMutator::new(&context),
-    ));
+    // max_stack_pow 3 = 2, 4 or 8 stacked mutations per execution. The LibAFL default (7, up to 128) spends most of the
+    // run in NautilusRecursionMutator, which recomputes the tree's recursions on every call.
+    let mutator = HavocScheduledMutator::with_max_stack_pow(
+        tuple_list!(
+            NautilusRandomMutator::new(&context),
+            NautilusRandomMutator::new(&context),
+            NautilusRandomMutator::new(&context),
+            NautilusRecursionMutator::new(&context),
+            NautilusSpliceMutator::new(&context),
+            NautilusSpliceMutator::new(&context),
+        ),
+        3,
+    );
     let mut stages = tuple_list!(
         GenStage::new(NautilusGenerator::new(&context)),
         StdMutationalStage::with_max_iterations(mutator, std::num::NonZeroUsize::new(8).unwrap()),

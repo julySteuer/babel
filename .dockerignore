@@ -11,3 +11,5 @@ thesis
 test/nautilus-grammarinator-coverage/build
 test/nautilus-grammarinator-coverage/out
 test/nautilus-grammarinator-coverage/out-docker
+test-results
+test/nautilus-grammarinator-coverage/results

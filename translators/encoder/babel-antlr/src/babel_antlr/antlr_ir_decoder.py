@@ -489,7 +489,7 @@ def decode_antlr_irs_to_babel_irs(
             [BabelBlock([BabelNonterminal(rule)]) for rule in acted_productions],
         )
         generated_rules[name] = production
-        separator = BabelStar(BabelNonterminal(name))
+        separator = BabelPlus(BabelNonterminal(name))
 
     token_complements = _TokenComplements(lexer_productions, parser_literals)
     scope = _Scope(wildcard, token_complements, separator)
