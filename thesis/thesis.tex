@@ -516,9 +516,6 @@ Defining units by the \texttt{desc.xml} excludes everything that is not a gramma
 \end{itemize}
 In total, 19 directories with \texttt{.g4} files have no \texttt{desc.xml}. A few of them may be real grammars, for example \texttt{aspectj}, \texttt{objc/\allowbreak{}one-step-processing}, \texttt{objc/\allowbreak{}two-step-processing}, \texttt{sql/\allowbreak{}mysql/\allowbreak{}Oracle/\allowbreak{}original}, and \texttt{bcpl/\allowbreak{}ignore}. They are not evaluated, because the repository does not define them as grammars. This makes the corpus slightly smaller and, in exchange, avoids testing the same grammar twice.
 
-\paragraph{Duplicates.}
-As an additional safeguard, the test remembers a hash of every file name and file content of the units it has seen. A unit with exactly the same files as an earlier one is skipped, and the result records which unit it duplicates. In the current corpus, no unit is a duplicate. The set is not the main mechanism, because a path-based or content-based set alone would not have worked on the repository copy. Its paths differ from the originals, and the 92 changed and 21 additional files would still have been counted as separate grammars.
-
 A unit without any parser rule is skipped as well, because it has no start symbol and a fuzzer needs one to generate. No unit in the current corpus is affected. Lexer-only files, which earlier versions of the test skipped, are no longer units, because they lie in the same directory as the parser that uses them.
 
 \subsection{Start Rule}
@@ -588,6 +585,12 @@ This test is using the \emph{babel/tests/nautilus-antlr-test} project and the a 
 Firstly each grammar from the grammars-v4 repository is translated from ANTLR into Nautilus. the nautilus fuzzer then generates a representative number of seeds for each generated grammar.These seeds are then fed to the antlr-parse tool to determine how much rules each seed visited. by determening how many rules each seed visited a set can be created of all the rules visited by the seeds. This can be used to calculate a coverage score for every grammar 
 % TODO: Explain this setup
 \paragraph{Results}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{AntlrCoverage1000.png}
+    \caption{Grammar Performance result with the auto space mode}
+    \label{fig:gram-perf-cov}
+\end{figure}
 
 \section{Compairson with ANTLR native fuzzer}
 \label{section:fuzz-comp}

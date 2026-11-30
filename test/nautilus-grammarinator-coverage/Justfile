@@ -80,7 +80,8 @@ grammarinator-run limit:
 grammarinator-report:
     mkdir -p {{build}}/tests {{out}}
     awk -F', ' 'BEGIN{print "step,edges,seconds"} !/^#/{print $12 "," $13 "," $1}' {{afl_out}}/default/plot_data > {{out}}/grammarinator.csv
-    {{cxx}}/bin/grammarinator-decode-sqlite {{afl_out}}/default/queue/* -o {{build}}/tests
+    # in batches: a long run's queue (full paths of 20k+ files) exceeds the command line length limit
+    find {{afl_out}}/default/queue -maxdepth 1 -type f -print0 | xargs -0 {{cxx}}/bin/grammarinator-decode-sqlite -o {{build}}/tests
     PATH={{gnu}}{{afl}}:$PATH {{afl}}/afl-plot {{afl_out}}/default {{afl_out}}-plot
 
 # Both fuzzers in parallel (until Ctrl-C by default, or give e.g. 12h), then the report. Ctrl-C stops both cleanly.

@@ -11,6 +11,7 @@ members = [
     "babel-ir",
     "babel-nautilus",
     "babel-shared",
+    "grammarinator-antlr-test",
     "grammarinator-libafl-grammar-benchmak",
     "nautilus-antlr-test",
 ]
@@ -368,6 +369,25 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/6a/77/97bf5bc977cc0dd80857b29be8c6e292c07f214bf1c1db2066ef058cd6df/grammarinator-26.1.tar.gz", hash = "sha256:a6199b6fd9187f9214d876bbb702100d0649ad038d62a0a442283317828966c6", size = 191442, upload-time = "2026-01-30T14:25:52.341Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d3/c1/f84f53120a1d2a006f4b95f4b61122732d2f68f9317ccbb2f968cffbac47/grammarinator-26.1-py3-none-any.whl", hash = "sha256:fa5e28d5c965fcf7cf411667d46c777aca8c0f25739b99a6ebdbefda14fb8984", size = 114397, upload-time = "2026-01-30T14:25:51.113Z" },
+]
+
+[[package]]
+name = "grammarinator-antlr-test"
+version = "0.1.0"
+source = { editable = "test/grammarinator-antlr-test" }
+dependencies = [
+    { name = "babel" },
+    { name = "grammarinator" },
+    { name = "nautilus-antlr-test" },
+    { name = "tqdm" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "babel", editable = "." },
+    { name = "grammarinator", specifier = ">=26.1" },
+    { name = "nautilus-antlr-test", editable = "test/nautilus-antlr-test" },
+    { name = "tqdm", specifier = ">=4.70.0" },
 ]
 
 [[package]]

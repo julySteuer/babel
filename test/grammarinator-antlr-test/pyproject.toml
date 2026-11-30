@@ -1,0 +1,26 @@
+[project]
+name = "grammarinator-antlr-test"
+version = "0.1.0"
+description = "ANTLR rule coverage of blackbox grammarinator across antlr/grammars-v4"
+readme = "README.md"
+authors = [
+    { name = "julySteuer", email = "xghostx2709@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "babel",
+    "grammarinator>=26.1",
+    "nautilus-antlr-test",
+    "tqdm>=4.70.0",
+]
+
+[project.scripts]
+grammarinator-antlr-test = "grammarinator_antlr_test:main"
+
+[tool.uv.sources]
+babel = { workspace = true }
+nautilus-antlr-test = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"

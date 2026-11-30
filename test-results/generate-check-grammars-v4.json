@@ -1,0 +1,3860 @@
+{
+  "summary": {
+    "ok": 929,
+    "skipped": 27,
+    "total": 956
+  },
+  "grammars": [
+    {
+      "name": "st.Arithmetic",
+      "status": "ok"
+    },
+    {
+      "name": "abb",
+      "status": "ok"
+    },
+    {
+      "name": "abc",
+      "status": "ok"
+    },
+    {
+      "name": "Abnf",
+      "status": "ok"
+    },
+    {
+      "name": "acme",
+      "status": "ok"
+    },
+    {
+      "name": "action",
+      "status": "ok"
+    },
+    {
+      "name": "Ada2005",
+      "status": "ok"
+    },
+    {
+      "name": "Ada",
+      "status": "ok"
+    },
+    {
+      "name": "Ada",
+      "status": "ok"
+    },
+    {
+      "name": "Ada83",
+      "status": "ok"
+    },
+    {
+      "name": "Ada95",
+      "status": "ok"
+    },
+    {
+      "name": "agc",
+      "status": "ok"
+    },
+    {
+      "name": "alef",
+      "status": "ok"
+    },
+    {
+      "name": "alf",
+      "status": "ok"
+    },
+    {
+      "name": "algol60",
+      "status": "ok"
+    },
+    {
+      "name": "alloy",
+      "status": "ok"
+    },
+    {
+      "name": "alm",
+      "status": "ok"
+    },
+    {
+      "name": "alpaca",
+      "status": "ok"
+    },
+    {
+      "name": "alpherd",
+      "status": "ok"
+    },
+    {
+      "name": "ASLIntrinsic",
+      "status": "ok"
+    },
+    {
+      "name": "ASL",
+      "status": "ok"
+    },
+    {
+      "name": "amigae",
+      "status": "ok"
+    },
+    {
+      "name": "angelscript",
+      "status": "ok"
+    },
+    {
+      "name": "ANTLRv2",
+      "status": "ok"
+    },
+    {
+      "name": "ANTLRv3",
+      "status": "ok"
+    },
+    {
+      "name": "ANTLRv4",
+      "status": "ok"
+    },
+    {
+      "name": "CPP14",
+      "status": "ok"
+    },
+    {
+      "name": "Hello",
+      "status": "ok"
+    },
+    {
+      "name": "Issue1567",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "LexerElementLabel",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "Php",
+      "status": "ok"
+    },
+    {
+      "name": "TSql",
+      "status": "ok"
+    },
+    {
+      "name": "apt",
+      "status": "ok"
+    },
+    {
+      "name": "abb",
+      "status": "ok"
+    },
+    {
+      "name": "Abnf",
+      "status": "ok"
+    },
+    {
+      "name": "acme",
+      "status": "ok"
+    },
+    {
+      "name": "action",
+      "status": "ok"
+    },
+    {
+      "name": "Ada2005",
+      "status": "ok"
+    },
+    {
+      "name": "Ada",
+      "status": "ok"
+    },
+    {
+      "name": "Ada83",
+      "status": "ok"
+    },
+    {
+      "name": "Ada95",
+      "status": "ok"
+    },
+    {
+      "name": "agc",
+      "status": "ok"
+    },
+    {
+      "name": "alef",
+      "status": "ok"
+    },
+    {
+      "name": "algol60",
+      "status": "ok"
+    },
+    {
+      "name": "alloy",
+      "status": "ok"
+    },
+    {
+      "name": "alpaca",
+      "status": "ok"
+    },
+    {
+      "name": "ASLIntrinsic",
+      "status": "ok"
+    },
+    {
+      "name": "ASL",
+      "status": "ok"
+    },
+    {
+      "name": "angelscript",
+      "status": "ok"
+    },
+    {
+      "name": "ANTLRv2",
+      "status": "ok"
+    },
+    {
+      "name": "ANTLRv3",
+      "status": "ok"
+    },
+    {
+      "name": "ANTLRv4",
+      "status": "ok"
+    },
+    {
+      "name": "apex",
+      "status": "ok"
+    },
+    {
+      "name": "apt",
+      "status": "ok"
+    },
+    {
+      "name": "ArangoDb",
+      "status": "ok"
+    },
+    {
+      "name": "Arden",
+      "status": "ok"
+    },
+    {
+      "name": "argus",
+      "status": "ok"
+    },
+    {
+      "name": "arithmetic",
+      "status": "ok"
+    },
+    {
+      "name": "ASL",
+      "status": "ok"
+    },
+    {
+      "name": "asm6502",
+      "status": "ok"
+    },
+    {
+      "name": "asm8080",
+      "status": "ok"
+    },
+    {
+      "name": "asm8086",
+      "status": "ok"
+    },
+    {
+      "name": "asmMASM",
+      "status": "ok"
+    },
+    {
+      "name": "Riscv64G",
+      "status": "ok"
+    },
+    {
+      "name": "asmZ80",
+      "status": "ok"
+    },
+    {
+      "name": "MASM",
+      "status": "ok"
+    },
+    {
+      "name": "nasm_x86_64_",
+      "status": "ok"
+    },
+    {
+      "name": "pdp7",
+      "status": "ok"
+    },
+    {
+      "name": "PTX",
+      "status": "ok"
+    },
+    {
+      "name": "Ptx",
+      "status": "ok"
+    },
+    {
+      "name": "ASN",
+      "status": "ok"
+    },
+    {
+      "name": "ASN_3gpp",
+      "status": "ok"
+    },
+    {
+      "name": "AspectJ",
+      "status": "ok"
+    },
+    {
+      "name": "aterm",
+      "status": "ok"
+    },
+    {
+      "name": "ATL",
+      "status": "ok"
+    },
+    {
+      "name": "awk",
+      "status": "ok"
+    },
+    {
+      "name": "b",
+      "status": "ok"
+    },
+    {
+      "name": "jvmBasic",
+      "status": "ok"
+    },
+    {
+      "name": "bcl",
+      "status": "ok"
+    },
+    {
+      "name": "bcpl",
+      "status": "ok"
+    },
+    {
+      "name": "bcpl",
+      "status": "ok"
+    },
+    {
+      "name": "origbcpl",
+      "status": "ok"
+    },
+    {
+      "name": "bdf",
+      "status": "ok"
+    },
+    {
+      "name": "Bencoding",
+      "status": "ok"
+    },
+    {
+      "name": "bibcode",
+      "status": "ok"
+    },
+    {
+      "name": "BibTeX",
+      "status": "ok"
+    },
+    {
+      "name": "Bicep",
+      "status": "ok"
+    },
+    {
+      "name": "Bison",
+      "status": "ok"
+    },
+    {
+      "name": "bnfLexer",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "C",
+      "status": "ok"
+    },
+    {
+      "name": "calculator",
+      "status": "ok"
+    },
+    {
+      "name": "callable_",
+      "status": "ok"
+    },
+    {
+      "name": "CapnProto",
+      "status": "ok"
+    },
+    {
+      "name": "CaQL",
+      "status": "ok"
+    },
+    {
+      "name": "Metrics",
+      "status": "ok"
+    },
+    {
+      "name": "cayenne",
+      "status": "ok"
+    },
+    {
+      "name": "chip8",
+      "status": "ok"
+    },
+    {
+      "name": "clf",
+      "status": "ok"
+    },
+    {
+      "name": "CLIF",
+      "status": "ok"
+    },
+    {
+      "name": "Clojure",
+      "status": "ok"
+    },
+    {
+      "name": "clu",
+      "status": "ok"
+    },
+    {
+      "name": "CMake",
+      "status": "ok"
+    },
+    {
+      "name": "Cobol85",
+      "status": "ok"
+    },
+    {
+      "name": "Cobol85Preprocessor",
+      "status": "ok"
+    },
+    {
+      "name": "CodeQL",
+      "status": "ok"
+    },
+    {
+      "name": "cookie",
+      "status": "ok"
+    },
+    {
+      "name": "CPP14",
+      "status": "ok"
+    },
+    {
+      "name": "cql",
+      "status": "ok"
+    },
+    {
+      "name": "Cql",
+      "status": "ok"
+    },
+    {
+      "name": "creole",
+      "status": "ok"
+    },
+    {
+      "name": "CSharpPreprocessorParser",
+      "status": "ok"
+    },
+    {
+      "name": "CSharp",
+      "status": "ok"
+    },
+    {
+      "name": "CSharpPreprocessorParser",
+      "status": "ok"
+    },
+    {
+      "name": "css3",
+      "status": "ok"
+    },
+    {
+      "name": "CSV",
+      "status": "ok"
+    },
+    {
+      "name": "ctl",
+      "status": "ok"
+    },
+    {
+      "name": "Cto",
+      "status": "ok"
+    },
+    {
+      "name": "Cypher",
+      "status": "ok"
+    },
+    {
+      "name": "Dart2",
+      "status": "ok"
+    },
+    {
+      "name": "databank",
+      "status": "ok"
+    },
+    {
+      "name": "datalog",
+      "status": "ok"
+    },
+    {
+      "name": "DCM_2_0_grammar",
+      "status": "ok"
+    },
+    {
+      "name": "DiceNotation",
+      "status": "ok"
+    },
+    {
+      "name": "dif",
+      "status": "ok"
+    },
+    {
+      "name": "doiurl",
+      "status": "ok"
+    },
+    {
+      "name": "DOT",
+      "status": "ok"
+    },
+    {
+      "name": "bnf",
+      "status": "ok"
+    },
+    {
+      "name": "EDIF300",
+      "status": "ok"
+    },
+    {
+      "name": "edn",
+      "status": "ok"
+    },
+    {
+      "name": "Eiffel",
+      "status": "ok"
+    },
+    {
+      "name": "Elixir",
+      "status": "ok"
+    },
+    {
+      "name": "Erlang",
+      "status": "ok"
+    },
+    {
+      "name": "brainflak",
+      "status": "ok"
+    },
+    {
+      "name": "brainfuck",
+      "status": "ok"
+    },
+    {
+      "name": "COOL",
+      "status": "ok"
+    },
+    {
+      "name": "dgol",
+      "status": "ok"
+    },
+    {
+      "name": "lolcode",
+      "status": "ok"
+    },
+    {
+      "name": "loop",
+      "status": "ok"
+    },
+    {
+      "name": "nanofuck",
+      "status": "ok"
+    },
+    {
+      "name": "sickbay",
+      "status": "ok"
+    },
+    {
+      "name": "snowball",
+      "status": "ok"
+    },
+    {
+      "name": "wheel",
+      "status": "ok"
+    },
+    {
+      "name": "EVMB",
+      "status": "ok"
+    },
+    {
+      "name": "fasta",
+      "status": "ok"
+    },
+    {
+      "name": "fdo91",
+      "status": "ok"
+    },
+    {
+      "name": "fen",
+      "status": "ok"
+    },
+    {
+      "name": "FlatBuffers",
+      "status": "ok"
+    },
+    {
+      "name": "flowmatic",
+      "status": "ok"
+    },
+    {
+      "name": "focal",
+      "status": "ok"
+    },
+    {
+      "name": "fol",
+      "status": "ok"
+    },
+    {
+      "name": "Fortran77",
+      "status": "ok"
+    },
+    {
+      "name": "Fortran90",
+      "status": "ok"
+    },
+    {
+      "name": "DesktopEntry",
+      "status": "ok"
+    },
+    {
+      "name": "FusionTablesSql",
+      "status": "ok"
+    },
+    {
+      "name": "GDScript",
+      "status": "ok"
+    },
+    {
+      "name": "gedcom",
+      "status": "ok"
+    },
+    {
+      "name": "gff3",
+      "status": "ok"
+    },
+    {
+      "name": "GLSL",
+      "status": "ok"
+    },
+    {
+      "name": "GLSLPreParser",
+      "status": "ok"
+    },
+    {
+      "name": "gml",
+      "status": "ok"
+    },
+    {
+      "name": "Go",
+      "status": "ok"
+    },
+    {
+      "name": "GraphQL",
+      "status": "ok"
+    },
+    {
+      "name": "DGS",
+      "status": "ok"
+    },
+    {
+      "name": "gtin",
+      "status": "ok"
+    },
+    {
+      "name": "guido",
+      "status": "ok"
+    },
+    {
+      "name": "guitartab",
+      "status": "ok"
+    },
+    {
+      "name": "gvpr",
+      "status": "ok"
+    },
+    {
+      "name": "Haskell",
+      "status": "ok"
+    },
+    {
+      "name": "HTML",
+      "status": "ok"
+    },
+    {
+      "name": "http",
+      "status": "ok"
+    },
+    {
+      "name": "HyperTalk",
+      "status": "ok"
+    },
+    {
+      "name": "ICalendar",
+      "status": "ok"
+    },
+    {
+      "name": "icon",
+      "status": "ok"
+    },
+    {
+      "name": "IDL",
+      "status": "ok"
+    },
+    {
+      "name": "inf",
+      "status": "ok"
+    },
+    {
+      "name": "informix",
+      "status": "ok"
+    },
+    {
+      "name": "infosapient",
+      "status": "ok"
+    },
+    {
+      "name": "IRI",
+      "status": "ok"
+    },
+    {
+      "name": "iso8601",
+      "status": "ok"
+    },
+    {
+      "name": "istc",
+      "status": "ok"
+    },
+    {
+      "name": "itn",
+      "status": "ok"
+    },
+    {
+      "name": "jam",
+      "status": "ok"
+    },
+    {
+      "name": "janus",
+      "status": "ok"
+    },
+    {
+      "name": "Java",
+      "status": "ok"
+    },
+    {
+      "name": "Java20",
+      "status": "ok"
+    },
+    {
+      "name": "Java8",
+      "status": "ok"
+    },
+    {
+      "name": "Java9Lexer",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "Java9Lexer",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "Java9",
+      "status": "ok"
+    },
+    {
+      "name": "Javacc",
+      "status": "ok"
+    },
+    {
+      "name": "Javadoc",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "JavaScript",
+      "status": "ok"
+    },
+    {
+      "name": "JavaScript",
+      "status": "ok"
+    },
+    {
+      "name": "TypeScript",
+      "status": "ok"
+    },
+    {
+      "name": "joss",
+      "status": "ok"
+    },
+    {
+      "name": "JPA",
+      "status": "ok"
+    },
+    {
+      "name": "JSON",
+      "status": "ok"
+    },
+    {
+      "name": "JSON5",
+      "status": "ok"
+    },
+    {
+      "name": "karel",
+      "status": "ok"
+    },
+    {
+      "name": "TJS",
+      "status": "ok"
+    },
+    {
+      "name": "Kotlin",
+      "status": "ok"
+    },
+    {
+      "name": "UnicodeClasses",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "Kotlin",
+      "status": "ok"
+    },
+    {
+      "name": "UnicodeClasses",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "KQuery",
+      "status": "ok"
+    },
+    {
+      "name": "krl",
+      "status": "ok"
+    },
+    {
+      "name": "lambda",
+      "status": "ok"
+    },
+    {
+      "name": "Langium",
+      "status": "ok"
+    },
+    {
+      "name": "Lark",
+      "status": "ok"
+    },
+    {
+      "name": "lcc",
+      "status": "ok"
+    },
+    {
+      "name": "Less",
+      "status": "ok"
+    },
+    {
+      "name": "limbo",
+      "status": "ok"
+    },
+    {
+      "name": "lisa",
+      "status": "ok"
+    },
+    {
+      "name": "lisp",
+      "status": "ok"
+    },
+    {
+      "name": "LLVMIR",
+      "status": "ok"
+    },
+    {
+      "name": "logo",
+      "status": "ok"
+    },
+    {
+      "name": "UCBLogo",
+      "status": "ok"
+    },
+    {
+      "name": "LPC",
+      "status": "ok"
+    },
+    {
+      "name": "lrc",
+      "status": "ok"
+    },
+    {
+      "name": "ltl",
+      "status": "ok"
+    },
+    {
+      "name": "Lua",
+      "status": "ok"
+    },
+    {
+      "name": "Lucene",
+      "status": "ok"
+    },
+    {
+      "name": "matlab",
+      "status": "ok"
+    },
+    {
+      "name": "McKeemanForm",
+      "status": "ok"
+    },
+    {
+      "name": "mdx",
+      "status": "ok"
+    },
+    {
+      "name": "memcached_protocol",
+      "status": "ok"
+    },
+    {
+      "name": "metamath",
+      "status": "ok"
+    },
+    {
+      "name": "metric",
+      "status": "ok"
+    },
+    {
+      "name": "microc",
+      "status": "ok"
+    },
+    {
+      "name": "modelica",
+      "status": "ok"
+    },
+    {
+      "name": "m2pim4",
+      "status": "ok"
+    },
+    {
+      "name": "molecule",
+      "status": "ok"
+    },
+    {
+      "name": "moo",
+      "status": "ok"
+    },
+    {
+      "name": "morsecode",
+      "status": "ok"
+    },
+    {
+      "name": "mps",
+      "status": "ok"
+    },
+    {
+      "name": "muddb",
+      "status": "ok"
+    },
+    {
+      "name": "mumath",
+      "status": "ok"
+    },
+    {
+      "name": "mumps",
+      "status": "ok"
+    },
+    {
+      "name": "MuParser",
+      "status": "ok"
+    },
+    {
+      "name": "newick",
+      "status": "ok"
+    },
+    {
+      "name": "oberon",
+      "status": "ok"
+    },
+    {
+      "name": "ObjectiveC",
+      "status": "ok"
+    },
+    {
+      "name": "ObjectiveCLexer",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "ObjectiveCPreprocessorParser",
+      "status": "ok"
+    },
+    {
+      "name": "ObjectiveCLexer",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "ObjectiveCPreprocessor",
+      "status": "ok"
+    },
+    {
+      "name": "OCL",
+      "status": "ok"
+    },
+    {
+      "name": "oncrpcv2",
+      "status": "ok"
+    },
+    {
+      "name": "xdr",
+      "status": "ok"
+    },
+    {
+      "name": "orwell",
+      "status": "ok"
+    },
+    {
+      "name": "p",
+      "status": "ok"
+    },
+    {
+      "name": "parkingsign",
+      "status": "ok"
+    },
+    {
+      "name": "pascal",
+      "status": "ok"
+    },
+    {
+      "name": "pbm",
+      "status": "ok"
+    },
+    {
+      "name": "PCRE",
+      "status": "ok"
+    },
+    {
+      "name": "Pddl",
+      "status": "ok"
+    },
+    {
+      "name": "pdn",
+      "status": "ok"
+    },
+    {
+      "name": "pegen_v3_10",
+      "status": "ok"
+    },
+    {
+      "name": "PeopleCode",
+      "status": "ok"
+    },
+    {
+      "name": "Pest",
+      "status": "ok"
+    },
+    {
+      "name": "pf",
+      "status": "ok"
+    },
+    {
+      "name": "PGN",
+      "status": "ok"
+    },
+    {
+      "name": "Php",
+      "status": "ok"
+    },
+    {
+      "name": "pii",
+      "status": "ok"
+    },
+    {
+      "name": "pike",
+      "status": "ok"
+    },
+    {
+      "name": "pl0",
+      "status": "ok"
+    },
+    {
+      "name": "plucid",
+      "status": "ok"
+    },
+    {
+      "name": "ply",
+      "status": "ok"
+    },
+    {
+      "name": "PMMN",
+      "status": "ok"
+    },
+    {
+      "name": "postalcode",
+      "status": "ok"
+    },
+    {
+      "name": "PowerBuilder",
+      "status": "ok"
+    },
+    {
+      "name": "PowerBuilderDW",
+      "status": "ok"
+    },
+    {
+      "name": "PowerQuery",
+      "status": "ok"
+    },
+    {
+      "name": "prolog",
+      "status": "ok"
+    },
+    {
+      "name": "PromQL",
+      "status": "ok"
+    },
+    {
+      "name": "propcalc",
+      "status": "ok"
+    },
+    {
+      "name": "Properties",
+      "status": "ok"
+    },
+    {
+      "name": "Protobuf2",
+      "status": "ok"
+    },
+    {
+      "name": "Protobuf3",
+      "status": "ok"
+    },
+    {
+      "name": "PROV_N",
+      "status": "ok"
+    },
+    {
+      "name": "Python",
+      "status": "ok"
+    },
+    {
+      "name": "Python2",
+      "status": "ok"
+    },
+    {
+      "name": "Python2",
+      "status": "ok"
+    },
+    {
+      "name": "Python",
+      "status": "ok"
+    },
+    {
+      "name": "Python3",
+      "status": "ok"
+    },
+    {
+      "name": "Python",
+      "status": "ok"
+    },
+    {
+      "name": "qif",
+      "status": "ok"
+    },
+    {
+      "name": "quakemap",
+      "status": "ok"
+    },
+    {
+      "name": "R",
+      "status": "ok"
+    },
+    {
+      "name": "RFilter",
+      "status": "ok"
+    },
+    {
+      "name": "BSL",
+      "status": "ok"
+    },
+    {
+      "name": "ISL",
+      "status": "ok"
+    },
+    {
+      "name": "RCS",
+      "status": "ok"
+    },
+    {
+      "name": "recfile",
+      "status": "ok"
+    },
+    {
+      "name": "redcode",
+      "status": "ok"
+    },
+    {
+      "name": "Redis",
+      "status": "ok"
+    },
+    {
+      "name": "refal",
+      "status": "ok"
+    },
+    {
+      "name": "Rego",
+      "status": "ok"
+    },
+    {
+      "name": "ReStructuredText",
+      "status": "ok"
+    },
+    {
+      "name": "Rexx",
+      "status": "ok"
+    },
+    {
+      "name": "domain",
+      "status": "ok"
+    },
+    {
+      "name": "filter",
+      "status": "ok"
+    },
+    {
+      "name": "beep",
+      "status": "ok"
+    },
+    {
+      "name": "datetime",
+      "status": "ok"
+    },
+    {
+      "name": "emailaddress",
+      "status": "ok"
+    },
+    {
+      "name": "robotwar",
+      "status": "ok"
+    },
+    {
+      "name": "romannumerals",
+      "status": "ok"
+    },
+    {
+      "name": "ron",
+      "status": "ok"
+    },
+    {
+      "name": "rpn",
+      "status": "ok"
+    },
+    {
+      "name": "Corundum",
+      "status": "ok"
+    },
+    {
+      "name": "ruleworks",
+      "status": "ok"
+    },
+    {
+      "name": "Rust",
+      "status": "ok"
+    },
+    {
+      "name": "Scala",
+      "status": "ok"
+    },
+    {
+      "name": "scotty",
+      "status": "ok"
+    },
+    {
+      "name": "Scss",
+      "status": "ok"
+    },
+    {
+      "name": "sdl",
+      "status": "ok"
+    },
+    {
+      "name": "SemanticVersion",
+      "status": "ok"
+    },
+    {
+      "name": "sexpression",
+      "status": "ok"
+    },
+    {
+      "name": "sgf",
+      "status": "ok"
+    },
+    {
+      "name": "SHARC",
+      "status": "ok"
+    },
+    {
+      "name": "sici",
+      "status": "ok"
+    },
+    {
+      "name": "sieve",
+      "status": "ok"
+    },
+    {
+      "name": "Smalltalk",
+      "status": "ok"
+    },
+    {
+      "name": "smiles",
+      "status": "ok"
+    },
+    {
+      "name": "SMTLIBv2",
+      "status": "ok"
+    },
+    {
+      "name": "snobol",
+      "status": "ok"
+    },
+    {
+      "name": "Solidity",
+      "status": "ok"
+    },
+    {
+      "name": "Sparql",
+      "status": "ok"
+    },
+    {
+      "name": "Spass",
+      "status": "ok"
+    },
+    {
+      "name": "SPL",
+      "status": "ok"
+    },
+    {
+      "name": "Athena",
+      "status": "ok"
+    },
+    {
+      "name": "ClickHouse",
+      "status": "ok"
+    },
+    {
+      "name": "Derby",
+      "status": "ok"
+    },
+    {
+      "name": "Drill",
+      "status": "ok"
+    },
+    {
+      "name": "FromClauseParser",
+      "status": "ok"
+    },
+    {
+      "name": "HintParser",
+      "status": "ok"
+    },
+    {
+      "name": "Hive",
+      "status": "ok"
+    },
+    {
+      "name": "IdentifiersParser",
+      "status": "ok"
+    },
+    {
+      "name": "SelectClauseParser",
+      "status": "ok"
+    },
+    {
+      "name": "FromClauseParser",
+      "status": "ok"
+    },
+    {
+      "name": "HintParser",
+      "status": "ok"
+    },
+    {
+      "name": "Hive",
+      "status": "ok"
+    },
+    {
+      "name": "IdentifiersParser",
+      "status": "ok"
+    },
+    {
+      "name": "ResourcePlanParser",
+      "status": "ok"
+    },
+    {
+      "name": "SelectClauseParser",
+      "status": "ok"
+    },
+    {
+      "name": "Hive",
+      "status": "ok"
+    },
+    {
+      "name": "InformixSQL",
+      "status": "ok"
+    },
+    {
+      "name": "MariaDB",
+      "status": "ok"
+    },
+    {
+      "name": "MySQL",
+      "status": "ok"
+    },
+    {
+      "name": "MySQL",
+      "status": "ok"
+    },
+    {
+      "name": "MySql",
+      "status": "ok"
+    },
+    {
+      "name": "Phoenix",
+      "status": "ok"
+    },
+    {
+      "name": "PlSql",
+      "status": "ok"
+    },
+    {
+      "name": "PostgreSQL",
+      "status": "ok"
+    },
+    {
+      "name": "Snowflake",
+      "status": "ok"
+    },
+    {
+      "name": "SQLite",
+      "status": "ok"
+    },
+    {
+      "name": "StarRocks",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLDCLParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLDDLParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLDMLParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLDataTypesParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLExpressionsParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLIdentifiersParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLLiteralsParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLNonReservedWordsParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQL",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLRequestModifiersParser",
+      "status": "ok"
+    },
+    {
+      "name": "Trino",
+      "status": "ok"
+    },
+    {
+      "name": "TSql",
+      "status": "ok"
+    },
+    {
+      "name": "StackTrace",
+      "status": "ok"
+    },
+    {
+      "name": "star",
+      "status": "ok"
+    },
+    {
+      "name": "stellaris",
+      "status": "ok"
+    },
+    {
+      "name": "STL",
+      "status": "ok"
+    },
+    {
+      "name": "LexBasic",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "LexUnicode",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "STG",
+      "status": "ok"
+    },
+    {
+      "name": "ST",
+      "status": "ok"
+    },
+    {
+      "name": "SUOKIF",
+      "status": "ok"
+    },
+    {
+      "name": "SwiftFin",
+      "status": "ok"
+    },
+    {
+      "name": "Swift2",
+      "status": "ok"
+    },
+    {
+      "name": "Swift3",
+      "status": "ok"
+    },
+    {
+      "name": "Swift5",
+      "status": "ok"
+    },
+    {
+      "name": "szf",
+      "status": "ok"
+    },
+    {
+      "name": "tcp",
+      "status": "ok"
+    },
+    {
+      "name": "Teal",
+      "status": "ok"
+    },
+    {
+      "name": "telephone",
+      "status": "ok"
+    },
+    {
+      "name": "terraform",
+      "status": "ok"
+    },
+    {
+      "name": "Thrift",
+      "status": "ok"
+    },
+    {
+      "name": "tiny",
+      "status": "ok"
+    },
+    {
+      "name": "tinybasic",
+      "status": "ok"
+    },
+    {
+      "name": "tinyc",
+      "status": "ok"
+    },
+    {
+      "name": "tinymud",
+      "status": "ok"
+    },
+    {
+      "name": "Tinyos",
+      "status": "ok"
+    },
+    {
+      "name": "tl",
+      "status": "ok"
+    },
+    {
+      "name": "tnsnames",
+      "status": "ok"
+    },
+    {
+      "name": "tnt",
+      "status": "ok"
+    },
+    {
+      "name": "Toml",
+      "status": "ok"
+    },
+    {
+      "name": "trac",
+      "status": "ok"
+    },
+    {
+      "name": "Overrides",
+      "status": "ok"
+    },
+    {
+      "name": "TrapC",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "tsv",
+      "status": "ok"
+    },
+    {
+      "name": "ttm",
+      "status": "ok"
+    },
+    {
+      "name": "turing",
+      "status": "ok"
+    },
+    {
+      "name": "turtle",
+      "status": "ok"
+    },
+    {
+      "name": "TURTLE",
+      "status": "ok"
+    },
+    {
+      "name": "Graphemes",
+      "status": "ok"
+    },
+    {
+      "name": "classify",
+      "status": "ok"
+    },
+    {
+      "name": "UnrealAngelscript",
+      "status": "ok"
+    },
+    {
+      "name": "Upnp",
+      "status": "ok"
+    },
+    {
+      "name": "url",
+      "status": "ok"
+    },
+    {
+      "name": "useragent",
+      "status": "ok"
+    },
+    {
+      "name": "V",
+      "status": "ok"
+    },
+    {
+      "name": "vaxscan",
+      "status": "ok"
+    },
+    {
+      "name": "VisualBasic6",
+      "status": "ok"
+    },
+    {
+      "name": "vba",
+      "status": "ok"
+    },
+    {
+      "name": "vba_cc",
+      "status": "ok"
+    },
+    {
+      "name": "vba_like",
+      "status": "ok"
+    },
+    {
+      "name": "VTL",
+      "status": "ok"
+    },
+    {
+      "name": "SystemVerilog",
+      "status": "ok"
+    },
+    {
+      "name": "SystemVerilogPreParser",
+      "status": "ok"
+    },
+    {
+      "name": "Verilog",
+      "status": "ok"
+    },
+    {
+      "name": "VerilogPreParser",
+      "status": "ok"
+    },
+    {
+      "name": "vhdl",
+      "status": "ok"
+    },
+    {
+      "name": "vmf",
+      "status": "ok"
+    },
+    {
+      "name": "Wat",
+      "status": "ok"
+    },
+    {
+      "name": "WavefrontOBJ",
+      "status": "ok"
+    },
+    {
+      "name": "WebIDL",
+      "status": "ok"
+    },
+    {
+      "name": "wktcrsv1",
+      "status": "ok"
+    },
+    {
+      "name": "wkt",
+      "status": "ok"
+    },
+    {
+      "name": "wln",
+      "status": "ok"
+    },
+    {
+      "name": "Wren",
+      "status": "ok"
+    },
+    {
+      "name": "XML",
+      "status": "ok"
+    },
+    {
+      "name": "xpath",
+      "status": "ok"
+    },
+    {
+      "name": "XPath20",
+      "status": "ok"
+    },
+    {
+      "name": "XPath31",
+      "status": "ok"
+    },
+    {
+      "name": "regex",
+      "status": "ok"
+    },
+    {
+      "name": "xyz",
+      "status": "ok"
+    },
+    {
+      "name": "Yara",
+      "status": "ok"
+    },
+    {
+      "name": "ZOperatorParser",
+      "status": "ok"
+    },
+    {
+      "name": "Z",
+      "status": "ok"
+    },
+    {
+      "name": "issue1165",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "issue1165_2",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "issue1165_3",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "issue1165_4",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "issue1956",
+      "status": "ok"
+    },
+    {
+      "name": "three",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "twocomments",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "apex",
+      "status": "ok"
+    },
+    {
+      "name": "apl",
+      "status": "ok"
+    },
+    {
+      "name": "apt",
+      "status": "ok"
+    },
+    {
+      "name": "ArangoDb",
+      "status": "ok"
+    },
+    {
+      "name": "Arden",
+      "status": "ok"
+    },
+    {
+      "name": "argus",
+      "status": "ok"
+    },
+    {
+      "name": "arithmetic",
+      "status": "ok"
+    },
+    {
+      "name": "ASL",
+      "status": "ok"
+    },
+    {
+      "name": "asm6502",
+      "status": "ok"
+    },
+    {
+      "name": "asm8080",
+      "status": "ok"
+    },
+    {
+      "name": "asm8086",
+      "status": "ok"
+    },
+    {
+      "name": "asmMASM",
+      "status": "ok"
+    },
+    {
+      "name": "Riscv64G",
+      "status": "ok"
+    },
+    {
+      "name": "asmZ80",
+      "status": "ok"
+    },
+    {
+      "name": "MASM",
+      "status": "ok"
+    },
+    {
+      "name": "nasm_x86_64_",
+      "status": "ok"
+    },
+    {
+      "name": "pdp7",
+      "status": "ok"
+    },
+    {
+      "name": "PTX",
+      "status": "ok"
+    },
+    {
+      "name": "Ptx",
+      "status": "ok"
+    },
+    {
+      "name": "ASN",
+      "status": "ok"
+    },
+    {
+      "name": "ASN_3gpp",
+      "status": "ok"
+    },
+    {
+      "name": "AspectJ",
+      "status": "ok"
+    },
+    {
+      "name": "aterm",
+      "status": "ok"
+    },
+    {
+      "name": "ATL",
+      "status": "ok"
+    },
+    {
+      "name": "autocode",
+      "status": "ok"
+    },
+    {
+      "name": "awk",
+      "status": "ok"
+    },
+    {
+      "name": "b",
+      "status": "ok"
+    },
+    {
+      "name": "FullBASIC",
+      "status": "ok"
+    },
+    {
+      "name": "jvmBasic",
+      "status": "ok"
+    },
+    {
+      "name": "bcl",
+      "status": "ok"
+    },
+    {
+      "name": "bcpl",
+      "status": "ok"
+    },
+    {
+      "name": "bcpl",
+      "status": "ok"
+    },
+    {
+      "name": "origbcpl",
+      "status": "ok"
+    },
+    {
+      "name": "bdf",
+      "status": "ok"
+    },
+    {
+      "name": "Bencoding",
+      "status": "ok"
+    },
+    {
+      "name": "bibcode",
+      "status": "ok"
+    },
+    {
+      "name": "BibTeX",
+      "status": "ok"
+    },
+    {
+      "name": "Bicep",
+      "status": "ok"
+    },
+    {
+      "name": "Bison",
+      "status": "ok"
+    },
+    {
+      "name": "bliss",
+      "status": "ok"
+    },
+    {
+      "name": "blueprint",
+      "status": "ok"
+    },
+    {
+      "name": "bms",
+      "status": "ok"
+    },
+    {
+      "name": "bnf",
+      "status": "ok"
+    },
+    {
+      "name": "C",
+      "status": "ok"
+    },
+    {
+      "name": "calculator",
+      "status": "ok"
+    },
+    {
+      "name": "callable_",
+      "status": "ok"
+    },
+    {
+      "name": "CapnProto",
+      "status": "ok"
+    },
+    {
+      "name": "CaQL",
+      "status": "ok"
+    },
+    {
+      "name": "Metrics",
+      "status": "ok"
+    },
+    {
+      "name": "cayenne",
+      "status": "ok"
+    },
+    {
+      "name": "ccs",
+      "status": "ok"
+    },
+    {
+      "name": "cerbac",
+      "status": "ok"
+    },
+    {
+      "name": "chip8",
+      "status": "ok"
+    },
+    {
+      "name": "chip8octo",
+      "status": "ok"
+    },
+    {
+      "name": "clazz",
+      "status": "ok"
+    },
+    {
+      "name": "clf",
+      "status": "ok"
+    },
+    {
+      "name": "CLIF",
+      "status": "ok"
+    },
+    {
+      "name": "Clojure",
+      "status": "ok"
+    },
+    {
+      "name": "clu",
+      "status": "ok"
+    },
+    {
+      "name": "CMake",
+      "status": "ok"
+    },
+    {
+      "name": "Cobol85",
+      "status": "ok"
+    },
+    {
+      "name": "Cobol85Preprocessor",
+      "status": "ok"
+    },
+    {
+      "name": "coc",
+      "status": "ok"
+    },
+    {
+      "name": "CodeQL",
+      "status": "ok"
+    },
+    {
+      "name": "cookie",
+      "status": "ok"
+    },
+    {
+      "name": "Corundum",
+      "status": "ok"
+    },
+    {
+      "name": "CPP14",
+      "status": "ok"
+    },
+    {
+      "name": "CPP20",
+      "status": "ok"
+    },
+    {
+      "name": "CPP23",
+      "status": "ok"
+    },
+    {
+      "name": "cql",
+      "status": "ok"
+    },
+    {
+      "name": "Cql",
+      "status": "ok"
+    },
+    {
+      "name": "creole",
+      "status": "ok"
+    },
+    {
+      "name": "croc",
+      "status": "ok"
+    },
+    {
+      "name": "CSharpPreprocessorParser",
+      "status": "ok"
+    },
+    {
+      "name": "CSharp",
+      "status": "ok"
+    },
+    {
+      "name": "CSharpPreprocessorParser",
+      "status": "ok"
+    },
+    {
+      "name": "CSharp",
+      "status": "ok"
+    },
+    {
+      "name": "CSharp",
+      "status": "ok"
+    },
+    {
+      "name": "csp",
+      "status": "ok"
+    },
+    {
+      "name": "css3",
+      "status": "ok"
+    },
+    {
+      "name": "CSV",
+      "status": "ok"
+    },
+    {
+      "name": "ctl",
+      "status": "ok"
+    },
+    {
+      "name": "Cto",
+      "status": "ok"
+    },
+    {
+      "name": "Cypher",
+      "status": "ok"
+    },
+    {
+      "name": "D2",
+      "status": "ok"
+    },
+    {
+      "name": "Dart2",
+      "status": "ok"
+    },
+    {
+      "name": "databank",
+      "status": "ok"
+    },
+    {
+      "name": "datalog",
+      "status": "ok"
+    },
+    {
+      "name": "DCM_2_0_grammar",
+      "status": "ok"
+    },
+    {
+      "name": "dds",
+      "status": "ok"
+    },
+    {
+      "name": "DiceNotation",
+      "status": "ok"
+    },
+    {
+      "name": "dif",
+      "status": "ok"
+    },
+    {
+      "name": "doiurl",
+      "status": "ok"
+    },
+    {
+      "name": "DOT",
+      "status": "ok"
+    },
+    {
+      "name": "dxf",
+      "status": "ok"
+    },
+    {
+      "name": "bnf",
+      "status": "ok"
+    },
+    {
+      "name": "EDIF300",
+      "status": "ok"
+    },
+    {
+      "name": "edifact",
+      "status": "ok"
+    },
+    {
+      "name": "edn",
+      "status": "ok"
+    },
+    {
+      "name": "EiffelNoSkip",
+      "status": "ok"
+    },
+    {
+      "name": "Eiffel",
+      "status": "ok"
+    },
+    {
+      "name": "Elixir",
+      "status": "ok"
+    },
+    {
+      "name": "Erlang",
+      "status": "ok"
+    },
+    {
+      "name": "barrous",
+      "status": "ok"
+    },
+    {
+      "name": "bio",
+      "status": "ok"
+    },
+    {
+      "name": "brainflak",
+      "status": "ok"
+    },
+    {
+      "name": "brainfuck",
+      "status": "ok"
+    },
+    {
+      "name": "COOL",
+      "status": "ok"
+    },
+    {
+      "name": "dgol",
+      "status": "ok"
+    },
+    {
+      "name": "lolcode",
+      "status": "ok"
+    },
+    {
+      "name": "loop",
+      "status": "ok"
+    },
+    {
+      "name": "nanofuck",
+      "status": "ok"
+    },
+    {
+      "name": "sickbay",
+      "status": "ok"
+    },
+    {
+      "name": "skull",
+      "status": "ok"
+    },
+    {
+      "name": "snowball",
+      "status": "ok"
+    },
+    {
+      "name": "wheel",
+      "status": "ok"
+    },
+    {
+      "name": "whenever",
+      "status": "ok"
+    },
+    {
+      "name": "euler",
+      "status": "ok"
+    },
+    {
+      "name": "EVMB",
+      "status": "ok"
+    },
+    {
+      "name": "falcon",
+      "status": "ok"
+    },
+    {
+      "name": "fantom",
+      "status": "ok"
+    },
+    {
+      "name": "fasta",
+      "status": "ok"
+    },
+    {
+      "name": "fdo91",
+      "status": "ok"
+    },
+    {
+      "name": "fen",
+      "status": "ok"
+    },
+    {
+      "name": "FlatBuffers",
+      "status": "ok"
+    },
+    {
+      "name": "flowmatic",
+      "status": "ok"
+    },
+    {
+      "name": "focal",
+      "status": "ok"
+    },
+    {
+      "name": "fol",
+      "status": "ok"
+    },
+    {
+      "name": "Fortran77",
+      "status": "ok"
+    },
+    {
+      "name": "Fortran90",
+      "status": "ok"
+    },
+    {
+      "name": "DesktopEntry",
+      "status": "ok"
+    },
+    {
+      "name": "FusionTablesSql",
+      "status": "ok"
+    },
+    {
+      "name": "gamegenie",
+      "status": "ok"
+    },
+    {
+      "name": "GDScript",
+      "status": "ok"
+    },
+    {
+      "name": "gedcom",
+      "status": "ok"
+    },
+    {
+      "name": "geekcode",
+      "status": "ok"
+    },
+    {
+      "name": "Gerber",
+      "status": "ok"
+    },
+    {
+      "name": "gff3",
+      "status": "ok"
+    },
+    {
+      "name": "Gherkin",
+      "status": "ok"
+    },
+    {
+      "name": "GLSL",
+      "status": "ok"
+    },
+    {
+      "name": "GLSLPreParser",
+      "status": "ok"
+    },
+    {
+      "name": "gml",
+      "status": "ok"
+    },
+    {
+      "name": "Go",
+      "status": "ok"
+    },
+    {
+      "name": "gopher",
+      "status": "ok"
+    },
+    {
+      "name": "GQL",
+      "status": "ok"
+    },
+    {
+      "name": "GraphQL",
+      "status": "ok"
+    },
+    {
+      "name": "DGS",
+      "status": "ok"
+    },
+    {
+      "name": "gtin",
+      "status": "ok"
+    },
+    {
+      "name": "guido",
+      "status": "ok"
+    },
+    {
+      "name": "guitartab",
+      "status": "ok"
+    },
+    {
+      "name": "gvpr",
+      "status": "ok"
+    },
+    {
+      "name": "hals",
+      "status": "ok"
+    },
+    {
+      "name": "harbour",
+      "status": "ok"
+    },
+    {
+      "name": "Haskell",
+      "status": "ok"
+    },
+    {
+      "name": "HexPat",
+      "status": "ok"
+    },
+    {
+      "name": "hope",
+      "status": "ok"
+    },
+    {
+      "name": "HTML",
+      "status": "ok"
+    },
+    {
+      "name": "http",
+      "status": "ok"
+    },
+    {
+      "name": "hume",
+      "status": "ok"
+    },
+    {
+      "name": "HyperTalk",
+      "status": "ok"
+    },
+    {
+      "name": "ICalendar",
+      "status": "ok"
+    },
+    {
+      "name": "icon",
+      "status": "ok"
+    },
+    {
+      "name": "IDL",
+      "status": "ok"
+    },
+    {
+      "name": "inf",
+      "status": "ok"
+    },
+    {
+      "name": "informix",
+      "status": "ok"
+    },
+    {
+      "name": "infosapient",
+      "status": "ok"
+    },
+    {
+      "name": "IRI",
+      "status": "ok"
+    },
+    {
+      "name": "iso8601",
+      "status": "ok"
+    },
+    {
+      "name": "istc",
+      "status": "ok"
+    },
+    {
+      "name": "itn",
+      "status": "ok"
+    },
+    {
+      "name": "iupac_i",
+      "status": "ok"
+    },
+    {
+      "name": "ixml",
+      "status": "ok"
+    },
+    {
+      "name": "jam",
+      "status": "ok"
+    },
+    {
+      "name": "janus",
+      "status": "ok"
+    },
+    {
+      "name": "Java",
+      "status": "ok"
+    },
+    {
+      "name": "Java20",
+      "status": "ok"
+    },
+    {
+      "name": "Java8",
+      "status": "ok"
+    },
+    {
+      "name": "Java9Lexer",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "Java9Lexer",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "Java9",
+      "status": "ok"
+    },
+    {
+      "name": "Javacc",
+      "status": "ok"
+    },
+    {
+      "name": "Javadoc",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "ECMAScript",
+      "status": "ok"
+    },
+    {
+      "name": "JavaScript",
+      "status": "ok"
+    },
+    {
+      "name": "JavaScript",
+      "status": "ok"
+    },
+    {
+      "name": "TypeScript",
+      "status": "ok"
+    },
+    {
+      "name": "joss",
+      "status": "ok"
+    },
+    {
+      "name": "JPA",
+      "status": "ok"
+    },
+    {
+      "name": "JSON",
+      "status": "ok"
+    },
+    {
+      "name": "JSON5",
+      "status": "ok"
+    },
+    {
+      "name": "karel",
+      "status": "ok"
+    },
+    {
+      "name": "TJS",
+      "status": "ok"
+    },
+    {
+      "name": "Kotlin",
+      "status": "ok"
+    },
+    {
+      "name": "UnicodeClasses",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "Kotlin",
+      "status": "ok"
+    },
+    {
+      "name": "UnicodeClasses",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "kql",
+      "status": "ok"
+    },
+    {
+      "name": "KQuery",
+      "status": "ok"
+    },
+    {
+      "name": "krl",
+      "status": "ok"
+    },
+    {
+      "name": "l",
+      "status": "ok"
+    },
+    {
+      "name": "lambda",
+      "status": "ok"
+    },
+    {
+      "name": "Langium",
+      "status": "ok"
+    },
+    {
+      "name": "Lark",
+      "status": "ok"
+    },
+    {
+      "name": "lazyk",
+      "status": "ok"
+    },
+    {
+      "name": "lcc",
+      "status": "ok"
+    },
+    {
+      "name": "lean",
+      "status": "ok"
+    },
+    {
+      "name": "Less",
+      "status": "ok"
+    },
+    {
+      "name": "lil",
+      "status": "ok"
+    },
+    {
+      "name": "limbo",
+      "status": "ok"
+    },
+    {
+      "name": "lisa",
+      "status": "ok"
+    },
+    {
+      "name": "lisp",
+      "status": "ok"
+    },
+    {
+      "name": "LLVMIR",
+      "status": "ok"
+    },
+    {
+      "name": "logo",
+      "status": "ok"
+    },
+    {
+      "name": "UCBLogo",
+      "status": "ok"
+    },
+    {
+      "name": "LPC",
+      "status": "ok"
+    },
+    {
+      "name": "lrc",
+      "status": "ok"
+    },
+    {
+      "name": "ltl",
+      "status": "ok"
+    },
+    {
+      "name": "Lua",
+      "status": "ok"
+    },
+    {
+      "name": "Lucene",
+      "status": "ok"
+    },
+    {
+      "name": "makefile",
+      "status": "ok"
+    },
+    {
+      "name": "MAML",
+      "status": "ok"
+    },
+    {
+      "name": "matlab",
+      "status": "ok"
+    },
+    {
+      "name": "McKeemanForm",
+      "status": "ok"
+    },
+    {
+      "name": "mdx",
+      "status": "ok"
+    },
+    {
+      "name": "memcached_protocol",
+      "status": "ok"
+    },
+    {
+      "name": "mermaid",
+      "status": "ok"
+    },
+    {
+      "name": "metamath",
+      "status": "ok"
+    },
+    {
+      "name": "metric",
+      "status": "ok"
+    },
+    {
+      "name": "microc",
+      "status": "ok"
+    },
+    {
+      "name": "Miniscript",
+      "status": "ok"
+    },
+    {
+      "name": "miranda",
+      "status": "ok"
+    },
+    {
+      "name": "mizar",
+      "status": "ok"
+    },
+    {
+      "name": "modelica",
+      "status": "ok"
+    },
+    {
+      "name": "m2pim4",
+      "status": "ok"
+    },
+    {
+      "name": "molecule",
+      "status": "ok"
+    },
+    {
+      "name": "moo",
+      "status": "ok"
+    },
+    {
+      "name": "morsecode",
+      "status": "ok"
+    },
+    {
+      "name": "mps",
+      "status": "ok"
+    },
+    {
+      "name": "muddb",
+      "status": "ok"
+    },
+    {
+      "name": "mumath",
+      "status": "ok"
+    },
+    {
+      "name": "mumps",
+      "status": "ok"
+    },
+    {
+      "name": "MuParser",
+      "status": "ok"
+    },
+    {
+      "name": "newick",
+      "status": "ok"
+    },
+    {
+      "name": "nock",
+      "status": "ok"
+    },
+    {
+      "name": "oberon",
+      "status": "ok"
+    },
+    {
+      "name": "ObjectiveC",
+      "status": "ok"
+    },
+    {
+      "name": "ObjectiveCLexer",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "ObjectiveCPreprocessorParser",
+      "status": "ok"
+    },
+    {
+      "name": "ObjectiveCLexer",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "ObjectiveCPreprocessor",
+      "status": "ok"
+    },
+    {
+      "name": "OCL",
+      "status": "ok"
+    },
+    {
+      "name": "UMLRSDS",
+      "status": "ok"
+    },
+    {
+      "name": "odin",
+      "status": "ok"
+    },
+    {
+      "name": "oncrpcv2",
+      "status": "ok"
+    },
+    {
+      "name": "xdr",
+      "status": "ok"
+    },
+    {
+      "name": "orc",
+      "status": "ok"
+    },
+    {
+      "name": "orwell",
+      "status": "ok"
+    },
+    {
+      "name": "otc",
+      "status": "ok"
+    },
+    {
+      "name": "p",
+      "status": "ok"
+    },
+    {
+      "name": "parkingsign",
+      "status": "ok"
+    },
+    {
+      "name": "pascal",
+      "status": "ok"
+    },
+    {
+      "name": "pbm",
+      "status": "ok"
+    },
+    {
+      "name": "PCRE",
+      "status": "ok"
+    },
+    {
+      "name": "pdb",
+      "status": "ok"
+    },
+    {
+      "name": "Pddl",
+      "status": "ok"
+    },
+    {
+      "name": "pdn",
+      "status": "ok"
+    },
+    {
+      "name": "pegen_v3_10",
+      "status": "ok"
+    },
+    {
+      "name": "PeopleCode",
+      "status": "ok"
+    },
+    {
+      "name": "Pest",
+      "status": "ok"
+    },
+    {
+      "name": "pf",
+      "status": "ok"
+    },
+    {
+      "name": "PGN",
+      "status": "ok"
+    },
+    {
+      "name": "pharo",
+      "status": "ok"
+    },
+    {
+      "name": "Php",
+      "status": "ok"
+    },
+    {
+      "name": "pii",
+      "status": "ok"
+    },
+    {
+      "name": "pike",
+      "status": "ok"
+    },
+    {
+      "name": "pl0",
+      "status": "ok"
+    },
+    {
+      "name": "pl1",
+      "status": "ok"
+    },
+    {
+      "name": "pl360",
+      "status": "ok"
+    },
+    {
+      "name": "PlantUML",
+      "status": "ok"
+    },
+    {
+      "name": "plexil",
+      "status": "ok"
+    },
+    {
+      "name": "plm",
+      "status": "ok"
+    },
+    {
+      "name": "plucid",
+      "status": "ok"
+    },
+    {
+      "name": "plus",
+      "status": "ok"
+    },
+    {
+      "name": "pluscal",
+      "status": "ok"
+    },
+    {
+      "name": "ply",
+      "status": "ok"
+    },
+    {
+      "name": "PMMN",
+      "status": "ok"
+    },
+    {
+      "name": "postalcode",
+      "status": "ok"
+    },
+    {
+      "name": "PowerBuilder",
+      "status": "ok"
+    },
+    {
+      "name": "PowerBuilderDW",
+      "status": "ok"
+    },
+    {
+      "name": "PowerQuery",
+      "status": "ok"
+    },
+    {
+      "name": "prolog",
+      "status": "ok"
+    },
+    {
+      "name": "PromQL",
+      "status": "ok"
+    },
+    {
+      "name": "propcalc",
+      "status": "ok"
+    },
+    {
+      "name": "Properties",
+      "status": "ok"
+    },
+    {
+      "name": "Protobuf2",
+      "status": "ok"
+    },
+    {
+      "name": "Protobuf3",
+      "status": "ok"
+    },
+    {
+      "name": "PROV_N",
+      "status": "ok"
+    },
+    {
+      "name": "puredata",
+      "status": "ok"
+    },
+    {
+      "name": "Python",
+      "status": "ok"
+    },
+    {
+      "name": "Python2",
+      "status": "ok"
+    },
+    {
+      "name": "Python2",
+      "status": "ok"
+    },
+    {
+      "name": "Python",
+      "status": "ok"
+    },
+    {
+      "name": "Python3",
+      "status": "ok"
+    },
+    {
+      "name": "Python",
+      "status": "ok"
+    },
+    {
+      "name": "qif",
+      "status": "ok"
+    },
+    {
+      "name": "quakemap",
+      "status": "ok"
+    },
+    {
+      "name": "RFilter",
+      "status": "ok"
+    },
+    {
+      "name": "RFilter",
+      "status": "ok"
+    },
+    {
+      "name": "R",
+      "status": "ok"
+    },
+    {
+      "name": "BSL",
+      "status": "ok"
+    },
+    {
+      "name": "ISL",
+      "status": "ok"
+    },
+    {
+      "name": "rapid",
+      "status": "ok"
+    },
+    {
+      "name": "RCS",
+      "status": "ok"
+    },
+    {
+      "name": "reaper",
+      "status": "ok"
+    },
+    {
+      "name": "recfile",
+      "status": "ok"
+    },
+    {
+      "name": "redcode",
+      "status": "ok"
+    },
+    {
+      "name": "Redis",
+      "status": "ok"
+    },
+    {
+      "name": "refal",
+      "status": "ok"
+    },
+    {
+      "name": "Rego",
+      "status": "ok"
+    },
+    {
+      "name": "ReStructuredText",
+      "status": "ok"
+    },
+    {
+      "name": "rex",
+      "status": "ok"
+    },
+    {
+      "name": "Rexx",
+      "status": "ok"
+    },
+    {
+      "name": "domain",
+      "status": "ok"
+    },
+    {
+      "name": "filter",
+      "status": "ok"
+    },
+    {
+      "name": "beep",
+      "status": "ok"
+    },
+    {
+      "name": "datetime",
+      "status": "ok"
+    },
+    {
+      "name": "emailaddress",
+      "status": "ok"
+    },
+    {
+      "name": "robotalk",
+      "status": "ok"
+    },
+    {
+      "name": "robotwar",
+      "status": "ok"
+    },
+    {
+      "name": "romannumerals",
+      "status": "ok"
+    },
+    {
+      "name": "ron",
+      "status": "ok"
+    },
+    {
+      "name": "rpn",
+      "status": "ok"
+    },
+    {
+      "name": "ruleworks",
+      "status": "ok"
+    },
+    {
+      "name": "Rust",
+      "status": "ok"
+    },
+    {
+      "name": "sapf",
+      "status": "ok"
+    },
+    {
+      "name": "sasl",
+      "status": "ok"
+    },
+    {
+      "name": "Scala",
+      "status": "ok"
+    },
+    {
+      "name": "Scala3",
+      "status": "ok"
+    },
+    {
+      "name": "scotty",
+      "status": "ok"
+    },
+    {
+      "name": "Scss",
+      "status": "ok"
+    },
+    {
+      "name": "sdl",
+      "status": "ok"
+    },
+    {
+      "name": "SemanticVersion",
+      "status": "ok"
+    },
+    {
+      "name": "sexpression",
+      "status": "ok"
+    },
+    {
+      "name": "sgf",
+      "status": "ok"
+    },
+    {
+      "name": "SHARC",
+      "status": "ok"
+    },
+    {
+      "name": "sici",
+      "status": "ok"
+    },
+    {
+      "name": "sieve",
+      "status": "ok"
+    },
+    {
+      "name": "simula",
+      "status": "ok"
+    },
+    {
+      "name": "small",
+      "status": "ok"
+    },
+    {
+      "name": "Smalltalk",
+      "status": "ok"
+    },
+    {
+      "name": "smiles",
+      "status": "ok"
+    },
+    {
+      "name": "SMTLIBv2",
+      "status": "ok"
+    },
+    {
+      "name": "snobol",
+      "status": "ok"
+    },
+    {
+      "name": "Solidity",
+      "status": "ok"
+    },
+    {
+      "name": "Sparql",
+      "status": "ok"
+    },
+    {
+      "name": "Spass",
+      "status": "ok"
+    },
+    {
+      "name": "spice",
+      "status": "ok"
+    },
+    {
+      "name": "spk",
+      "status": "ok"
+    },
+    {
+      "name": "SPL",
+      "status": "ok"
+    },
+    {
+      "name": "Athena",
+      "status": "ok"
+    },
+    {
+      "name": "ClickHouse",
+      "status": "ok"
+    },
+    {
+      "name": "CockroachDB",
+      "status": "ok"
+    },
+    {
+      "name": "Databricks",
+      "status": "ok"
+    },
+    {
+      "name": "Db2",
+      "status": "ok"
+    },
+    {
+      "name": "Derby",
+      "status": "ok"
+    },
+    {
+      "name": "Drill",
+      "status": "ok"
+    },
+    {
+      "name": "FromClauseParser",
+      "status": "ok"
+    },
+    {
+      "name": "HintParser",
+      "status": "ok"
+    },
+    {
+      "name": "Hive",
+      "status": "ok"
+    },
+    {
+      "name": "IdentifiersParser",
+      "status": "ok"
+    },
+    {
+      "name": "SelectClauseParser",
+      "status": "ok"
+    },
+    {
+      "name": "FromClauseParser",
+      "status": "ok"
+    },
+    {
+      "name": "HintParser",
+      "status": "ok"
+    },
+    {
+      "name": "Hive",
+      "status": "ok"
+    },
+    {
+      "name": "IdentifiersParser",
+      "status": "ok"
+    },
+    {
+      "name": "SelectClauseParser",
+      "status": "ok"
+    },
+    {
+      "name": "Hive",
+      "status": "ok"
+    },
+    {
+      "name": "InformixSQL",
+      "status": "ok"
+    },
+    {
+      "name": "MariaDB",
+      "status": "ok"
+    },
+    {
+      "name": "MySQL",
+      "status": "ok"
+    },
+    {
+      "name": "MySQL",
+      "status": "ok"
+    },
+    {
+      "name": "MySql",
+      "status": "ok"
+    },
+    {
+      "name": "Phoenix",
+      "status": "ok"
+    },
+    {
+      "name": "PlSql",
+      "status": "ok"
+    },
+    {
+      "name": "PostgreSQL",
+      "status": "ok"
+    },
+    {
+      "name": "Snowflake",
+      "status": "ok"
+    },
+    {
+      "name": "SQLite",
+      "status": "ok"
+    },
+    {
+      "name": "StarRocks",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLDCLParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLDDLParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLDMLParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLDataTypesParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLExpressionsParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLIdentifiersParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLLiteralsParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLNonReservedWordsParser",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQL",
+      "status": "ok"
+    },
+    {
+      "name": "TeradataSQLRequestModifiersParser",
+      "status": "ok"
+    },
+    {
+      "name": "Trino",
+      "status": "ok"
+    },
+    {
+      "name": "TSql",
+      "status": "ok"
+    },
+    {
+      "name": "squeak",
+      "status": "ok"
+    },
+    {
+      "name": "Squirrel",
+      "status": "ok"
+    },
+    {
+      "name": "srt",
+      "status": "ok"
+    },
+    {
+      "name": "StackTrace",
+      "status": "ok"
+    },
+    {
+      "name": "standardml",
+      "status": "ok"
+    },
+    {
+      "name": "star",
+      "status": "ok"
+    },
+    {
+      "name": "stellaris",
+      "status": "ok"
+    },
+    {
+      "name": "STL",
+      "status": "ok"
+    },
+    {
+      "name": "LexBasic",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "LexUnicode",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "STG",
+      "status": "ok"
+    },
+    {
+      "name": "ST",
+      "status": "ok"
+    },
+    {
+      "name": "structuredtext",
+      "status": "ok"
+    },
+    {
+      "name": "sudoers",
+      "status": "ok"
+    },
+    {
+      "name": "SUOKIF",
+      "status": "ok"
+    },
+    {
+      "name": "supercollider",
+      "status": "ok"
+    },
+    {
+      "name": "SwiftFin",
+      "status": "ok"
+    },
+    {
+      "name": "Swift2",
+      "status": "ok"
+    },
+    {
+      "name": "Swift3",
+      "status": "ok"
+    },
+    {
+      "name": "Swift5",
+      "status": "ok"
+    },
+    {
+      "name": "SysMLv2",
+      "status": "ok"
+    },
+    {
+      "name": "szf",
+      "status": "ok"
+    },
+    {
+      "name": "tcpdump",
+      "status": "ok"
+    },
+    {
+      "name": "tcp",
+      "status": "ok"
+    },
+    {
+      "name": "Teal",
+      "status": "ok"
+    },
+    {
+      "name": "telephone",
+      "status": "ok"
+    },
+    {
+      "name": "terraform",
+      "status": "ok"
+    },
+    {
+      "name": "Thrift",
+      "status": "ok"
+    },
+    {
+      "name": "tiny",
+      "status": "ok"
+    },
+    {
+      "name": "tinybasic",
+      "status": "ok"
+    },
+    {
+      "name": "tinyc",
+      "status": "ok"
+    },
+    {
+      "name": "tinymud",
+      "status": "ok"
+    },
+    {
+      "name": "Tinyos",
+      "status": "ok"
+    },
+    {
+      "name": "tl",
+      "status": "ok"
+    },
+    {
+      "name": "tlaplus",
+      "status": "ok"
+    },
+    {
+      "name": "tmg",
+      "status": "ok"
+    },
+    {
+      "name": "tnsnames",
+      "status": "ok"
+    },
+    {
+      "name": "tnt",
+      "status": "ok"
+    },
+    {
+      "name": "Toml",
+      "status": "ok"
+    },
+    {
+      "name": "trac",
+      "status": "ok"
+    },
+    {
+      "name": "transactionlogic",
+      "status": "ok"
+    },
+    {
+      "name": "Overrides",
+      "status": "ok"
+    },
+    {
+      "name": "TrapC",
+      "status": "skipped",
+      "reason": "no parser rules found"
+    },
+    {
+      "name": "TreeCalculus",
+      "status": "ok"
+    },
+    {
+      "name": "tsv",
+      "status": "ok"
+    },
+    {
+      "name": "ttm",
+      "status": "ok"
+    },
+    {
+      "name": "turing",
+      "status": "ok"
+    },
+    {
+      "name": "turtle",
+      "status": "ok"
+    },
+    {
+      "name": "TURTLE",
+      "status": "ok"
+    },
+    {
+      "name": "Graphemes",
+      "status": "ok"
+    },
+    {
+      "name": "classify",
+      "status": "ok"
+    },
+    {
+      "name": "unlambda",
+      "status": "ok"
+    },
+    {
+      "name": "UnrealAngelscript",
+      "status": "ok"
+    },
+    {
+      "name": "Upnp",
+      "status": "ok"
+    },
+    {
+      "name": "url",
+      "status": "ok"
+    },
+    {
+      "name": "useragent",
+      "status": "ok"
+    },
+    {
+      "name": "uuencoding",
+      "status": "ok"
+    },
+    {
+      "name": "uxn",
+      "status": "ok"
+    },
+    {
+      "name": "V",
+      "status": "ok"
+    },
+    {
+      "name": "vaxscan",
+      "status": "ok"
+    },
+    {
+      "name": "VisualBasic6",
+      "status": "ok"
+    },
+    {
+      "name": "vba",
+      "status": "ok"
+    },
+    {
+      "name": "vba",
+      "status": "ok"
+    },
+    {
+      "name": "vba_cc",
+      "status": "ok"
+    },
+    {
+      "name": "vba_like",
+      "status": "ok"
+    },
+    {
+      "name": "VTL",
+      "status": "ok"
+    },
+    {
+      "name": "SystemVerilog",
+      "status": "ok"
+    },
+    {
+      "name": "SystemVerilogPreParser",
+      "status": "ok"
+    },
+    {
+      "name": "Verilog",
+      "status": "ok"
+    },
+    {
+      "name": "VerilogPreParser",
+      "status": "ok"
+    },
+    {
+      "name": "vhdl",
+      "status": "ok"
+    },
+    {
+      "name": "vhdl2008",
+      "status": "ok"
+    },
+    {
+      "name": "vmf",
+      "status": "ok"
+    },
+    {
+      "name": "Wat",
+      "status": "ok"
+    },
+    {
+      "name": "WavefrontOBJ",
+      "status": "ok"
+    },
+    {
+      "name": "WebIDL",
+      "status": "ok"
+    },
+    {
+      "name": "wktcrsv1",
+      "status": "ok"
+    },
+    {
+      "name": "wkt",
+      "status": "ok"
+    },
+    {
+      "name": "wln",
+      "status": "ok"
+    },
+    {
+      "name": "Wren",
+      "status": "ok"
+    },
+    {
+      "name": "XML",
+      "status": "ok"
+    },
+    {
+      "name": "xpath",
+      "status": "ok"
+    },
+    {
+      "name": "XPath20",
+      "status": "ok"
+    },
+    {
+      "name": "XPath31",
+      "status": "ok"
+    },
+    {
+      "name": "XPath4",
+      "status": "ok"
+    },
+    {
+      "name": "XQuery4",
+      "status": "ok"
+    },
+    {
+      "name": "Java20",
+      "status": "ok"
+    },
+    {
+      "name": "regex",
+      "status": "ok"
+    },
+    {
+      "name": "xyz",
+      "status": "ok"
+    },
+    {
+      "name": "Yara",
+      "status": "ok"
+    },
+    {
+      "name": "Yini",
+      "status": "ok"
+    },
+    {
+      "name": "ZOperatorParser",
+      "status": "ok"
+    },
+    {
+      "name": "Z",
+      "status": "ok"
+    },
+    {
+      "name": "Zig",
+      "status": "ok"
+    },
+    {
+      "name": "zil",
+      "status": "ok"
+    },
+    {
+      "name": "zone",
+      "status": "ok"
+    }
+  ]
+}

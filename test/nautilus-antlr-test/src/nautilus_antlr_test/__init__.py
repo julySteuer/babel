@@ -402,7 +402,7 @@ def summarize(results: list[dict]) -> dict:
 
 
 def report(
-    results: list[dict], translate_only: bool = False, check_only: bool = False
+    results: list[dict], translate_only: bool = False, check_only: bool = False, tool: str = "nautilus"
 ) -> None:
     table = PrettyTable()
     table.field_names = ["Grammar", "Status", "Coverage", "Rules", "Seeds", "Time", "Details"]
@@ -412,7 +412,7 @@ def report(
 
     for r in results:
         if r["status"] == "ok" and "coverage" not in r:
-            table.add_row([r["name"], r["status"], "-", "-", "-", "-", "accepted by nautilus" if check_only else "translated"])
+            table.add_row([r["name"], r["status"], "-", "-", "-", "-", f"accepted by {tool}" if check_only else "translated"])
         elif r["status"] == "ok":
             table.add_row(
                 [
