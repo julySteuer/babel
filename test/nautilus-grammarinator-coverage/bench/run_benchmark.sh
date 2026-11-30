@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# Repeated, CPU-pinned trials of Nautilus and Grammarinator + AFL++, then coverage replay and analysis.
+# Runs on the HOST and only needs docker (or podman) and bash. Start it from anywhere:
+#
+#   RUNS=10 DURATION=24h test/nautilus-grammarinator-coverage/bench/run_benchmark.sh
+#
+# Settings (environment variables):
+#   RUNS       trials per fuzzer                                  (default 10)
+#   DURATION   fuzzing time per trial: <n>s, <n>m, <n>h or <n>d   (default 24h)
+#   CPUS       CPUs to use, one trial each, e.g. "2,3,4,5"        (default: one per physical core, two cores left free)
+#   MEMORY     memory limit per container                         (default 8g)
+#   RESULTS    results directory; use the same one to resume      (default <fuzzer dir>/results/<DURATION>x<RUNS>)
+#   IMAGE      image name                                         (default babel-bench)
+#   SKIP_BUILD 1 = use the existing image
+#   ENGINE     docker or podman                                   (default docker)
+#
+# Phases: build the image once -> fuzz all trials -> replay all trials (only after ALL fuzzing is done, so that it
+# cannot slow a fuzzer down) -> analysis. Finished steps are skipped when the script is started again.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+FUZZ_DIR=$(dirname "$HERE")
+REPO=$(cd "$FUZZ_DIR/../.." && pwd)
+IN=/app/test/nautilus-grammarinator-coverage
+
+RUNS=${RUNS:-10}
+DURATION=${DURATION:-24h}
+MEMORY=${MEMORY:-8g}
+IMAGE=${IMAGE:-babel-bench}
+ENGINE=${ENGINE:-docker}
+RESULTS=${RESULTS:-$FUZZ_DIR/results/${DURATION}x${RUNS}}
+
+die() { echo "error: $*" >&2; exit 1; }
+log() { echo "[$(date '+%F %T')] $*"; }
+
+[[ $DURATION =~ ^([0-9]+)([smhd])$ ]] || die "DURATION must look like 30s, 15m, 24h or 2d"
+case ${BASH_REMATCH[2]} in s) unit=1 ;; m) unit=60 ;; h) unit=3600 ;; d) unit=86400 ;; esac
+SECONDS_TOTAL=$(( BASH_REMATCH[1] * unit ))
+[[ $RUNS =~ ^[1-9][0-9]*$ ]] || die "RUNS must be a positive number"
+command -v "$ENGINE" >/dev/null || die "$ENGINE is not installed"
+
+if [ -z "${CPUS:-}" ]; then
+  command -v lscpu >/dev/null || die "no lscpu on this machine: set CPUS, e.g. CPUS=0,1"
+  # one logical CPU per physical core (no hyperthread siblings), the first two cores stay free for the system
+  CPUS=$(lscpu -p=CPU,CORE,SOCKET | awk -F, '!/^#/ && !seen[$2","$3]++ {print $1}' | tail -n +3 | paste -sd, -)
+  [ -n "$CPUS" ] || die "fewer than 3 physical cores: set CPUS yourself"
+fi
+IFS=, read -r -a cpus <<<"$CPUS"
+
+mkdir -p "$RESULTS/logs"
+RESULTS=$(cd "$RESULTS" && pwd)
+settings="RUNS=$RUNS DURATION=$DURATION MEMORY=$MEMORY"
+if [ -f "$RESULTS/settings.txt" ]; then
+  [ "$(cat "$RESULTS/settings.txt")" = "$settings" ] || die "$RESULTS was started with: $(cat "$RESULTS/settings.txt")"
+else
+  echo "$settings" >"$RESULTS/settings.txt"
+fi
+
+if [ "${SKIP_BUILD:-0}" != 1 ] && [ ! -f "$RESULTS/image-id.txt" ]; then
+  log "building image $IMAGE"
+  "$ENGINE" build -f "$FUZZ_DIR/Dockerfile" -t "$IMAGE" "$REPO"
+fi
+
+# all trials of one results directory must come from the same image
+image_id=$("$ENGINE" image inspect --format '{{.Id}}' "$IMAGE") || die "image $IMAGE does not exist"
+if [ -f "$RESULTS/image-id.txt" ]; then
+  [ "$(cat "$RESULTS/image-id.txt")" = "$image_id" ] ||
+    die "image $IMAGE is not the one this benchmark was started with ($(cat "$RESULTS/image-id.txt"))"
+else
+  echo "$image_id" >"$RESULTS/image-id.txt"
+  {
+    echo "date: $(date -u '+%F %T UTC')"
+    echo "image: $image_id"
+    echo "git commit: $(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo unknown)"
+    echo "uncommitted files:"
+    git -C "$REPO" status --short 2>/dev/null || true
+    echo "host: $(uname -srm)"
+    command -v lscpu >/dev/null && lscpu | grep -E '^(Model name|CPU\(s\)|Thread)' || true
+    echo "cpus used: $CPUS"
+    "$ENGINE" run --rm --entrypoint bash "$IMAGE" -c '
+      cd '"$IN"'
+      clang --version | head -1
+      /AFLplusplus/afl-fuzz -h 2>&1 | head -1
+      grep -m1 -A1 "name = \"libafl\"" Cargo.lock | tail -1
+      uv pip list --python /app/.venv/bin/python3 2>/dev/null | grep -i grammarinator
+      grep -m1 "define SQLITE_VERSION " build/sa/sqlite3.h
+      sha256sum build/g4/*.g4 build/nautilus.py build/harness-afl build/cov'
+  } >"$RESULTS/versions.txt"
+fi
+
+# Pinning: --cpuset-cpus where the engine supports it. Rootless setups often reject it; then taskset inside the
+# container pins the trial's processes (they all inherit the affinity). Never run unpinned.
+if "$ENGINE" run --rm --cpuset-cpus "${cpus[0]}" --entrypoint true "$IMAGE" >/dev/null 2>&1; then
+  PIN=cpuset
+else
+  PIN=taskset
+  for cpu in "${cpus[@]}"; do
+    "$ENGINE" run --rm --entrypoint taskset "$IMAGE" -c "$cpu" true >/dev/null 2>&1 || die "cannot pin a container to CPU $cpu"
+  done
+fi
+echo "$(date -u '+%F %T UTC') pinning: $PIN, cpus: $CPUS" >>"$RESULTS/versions.txt"
+log "pinning with $PIN"
+
+# Containers run as root. With rootful docker their files then belong to root and are handed back with chown. With
+# rootless engines they already belong to us, and a chown would give them to an unrelated sub-user: so check first.
+"$ENGINE" run --rm -v "$RESULTS/logs:/probe" --entrypoint touch "$IMAGE" /probe/.owner || die "containers cannot write to $RESULTS"
+if [ -O "$RESULTS/logs/.owner" ]; then host_uid="" host_gid=""; else host_uid=$(id -u) host_gid=$(id -g); fi
+rm -f "$RESULTS/logs/.owner"
+
+PREFIX="bench-$(printf '%s' "$RESULTS" | cksum | cut -d' ' -f1)"
+stop_all() {
+  trap - INT TERM
+  log "stopping"
+  "$ENGINE" ps -aq --filter "name=$PREFIX-" | xargs -r "$ENGINE" rm -f >/dev/null 2>&1 || true
+  kill 0
+}
+trap stop_all INT TERM
+
+# interleaved, and the order flips every trial, so neither fuzzer always runs first or always on the same CPUs
+jobs=()
+for ((i = 1; i <= RUNS; i++)); do
+  n=$(printf '%02d' "$i")
+  if ((i % 2)); then jobs+=("nautilus:$n" "grammarinator:$n"); else jobs+=("grammarinator:$n" "nautilus:$n"); fi
+done
+
+run_step() { # <fuzz|replay> <fuzzer> <trial> <cpu>
+  local step=$1 fuzzer=$2 n=$3 cpu=$4 dir="$RESULTS/$2/trial-$3" name="$PREFIX-$1-$2-$3"
+  local marker="$RESULTS/logs/$fuzzer-$n.$step.done" logfile="$RESULTS/logs/$fuzzer-$n.$step.log"
+  [ -f "$marker" ] && return 0
+  if [ "$step" = replay ] && [ ! -f "$RESULTS/logs/$fuzzer-$n.fuzz.done" ]; then return 1; fi
+  mkdir -p "$dir"
+  "$ENGINE" rm -f "$name" >/dev/null 2>&1 || true
+  local duration=$DURATION
+  [ "$step" = replay ] && duration=$SECONDS_TOTAL
+  log "$step $fuzzer trial $n on CPU $cpu"
+  local pin=(--entrypoint bash) command=(bench/trial.sh "$step" "$fuzzer" "$duration")
+  if [ "$PIN" = cpuset ]; then
+    pin=(--cpuset-cpus "$cpu" --entrypoint bash)
+  else
+    pin=(--entrypoint taskset)
+    command=(-c "$cpu" bash "${command[@]}")
+  fi
+  if "$ENGINE" run --rm --init --name "$name" --memory "$MEMORY" \
+      -e HOST_UID="$host_uid" -e HOST_GID="$host_gid" -e DURATION_SECONDS="$SECONDS_TOTAL" \
+      -v "$dir:$IN/out" "${pin[@]}" "$IMAGE" "${command[@]}" >"$logfile" 2>&1; then
+    touch "$marker"
+    log "$step $fuzzer trial $n finished"
+  else
+    log "$step $fuzzer trial $n FAILED, see $logfile"
+    return 1
+  fi
+}
+
+run_phase() { # <fuzz|replay>: one worker per CPU, each works through its share of the jobs one after another
+  local step=$1 pids=() status=0 w
+  for ((w = 0; w < ${#cpus[@]}; w++)); do
+    (
+      failed=0
+      for ((j = w; j < ${#jobs[@]}; j += ${#cpus[@]})); do
+        run_step "$step" "${jobs[j]%:*}" "${jobs[j]#*:}" "${cpus[w]}" || failed=1
+      done
+      exit $failed
+    ) &
+    pids+=($!)
+  done
+  for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+  return $status
+}
+
+rounds=$(((${#jobs[@]} + ${#cpus[@]} - 1) / ${#cpus[@]}))
+log "$((RUNS * 2)) trials of $DURATION on ${#cpus[@]} CPU(s) [$CPUS]: about $((rounds * SECONDS_TOTAL / 3600))h $((rounds * SECONDS_TOTAL % 3600 / 60))m of fuzzing, then replay"
+log "results: $RESULTS"
+
+failures=0
+run_phase fuzz || failures=1
+run_phase replay || failures=1
+
+log "analysis"
+"$ENGINE" run --rm -e HOST_UID="$host_uid" -e HOST_GID="$host_gid" -v "$RESULTS:/results" --entrypoint bash "$IMAGE" \
+  -c 'python3 bench/analyze.py /results; status=$?; [ -z "$HOST_UID" ] || chown -R "$HOST_UID:$HOST_GID" /results/analysis; exit $status'
+
+if ((failures)); then
+  die "some steps failed (see above). Start the same command again to repeat only those."
+fi
+log "all done: $RESULTS/analysis"
