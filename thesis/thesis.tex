@@ -230,7 +230,7 @@ Because both notations are equally expressive, each EBNF shorthand can be rewrit
                    & helper rule \\
         \bottomrule
     \end{tabular}
-    \caption{How the EBNF shorthands are rewritten with plain BNF rules. $\varepsilon$ is the empty string.}
+    \caption{How the EBNF shorthands are rewritten with BNF rules. $\varepsilon$ is the empty string.}
     \label{tab:ebnf-to-bnf}
 \end{table}
 
@@ -290,7 +290,7 @@ Parser rules describe the structure of the input. The parser uses them to build 
 
 \subsection{Wildcards, Character Sets, and Negation}
 \label{subsection:antlr-sets}
-ANTLR grammars use three notations that have no direct counterpart in plain BNF or EBNF. They are short ways to match a whole group of characters or tokens at once. Table~\ref{tab:antlr-notations} gives an overview.
+ANTLR grammars use three notations that have no direct counterpart in BNF or EBNF. They are short ways to match a whole group of characters or tokens at once. Table~\ref{tab:antlr-notations} gives an overview.
 
 \begin{table}[htbp]
     \centering
@@ -320,11 +320,11 @@ ANTLR grammars use three notations that have no direct counterpart in plain BNF 
 All three notations can be expressed as a finite choice between single characters or tokens. A character set \verb|[a-c]| is the same as \verb|'a' | 'b' | 'c'|. A wildcard is a choice over all possible characters or tokens, and a negation is a choice over all of them except those in the set. Translating them therefore requires fixing the set of all characters, for example the ASCII range.
 
 \subsection{Versions and Ecosystem}
-ANTLR has been released in several generations. This thesis uses ANTLR~4, the latest generation and the one with the most support. ANTLR is one of the most widely used parser generators. For example, it is used in the search of Twitter \cite{antlr-website}. Because of this popularity, many ready-made ANTLR grammars and tools exist. The grammars-v4 repository~\cite{grammars-v4} on GitHub contains around 355 grammars. Another useful tool is \emph{antlr-parse}. It parses an input with a given grammar and outputs the rules that were visited.
+ANTLR has been released in several generations. This thesis uses ANTLR~4, the latest generation and the one with the most support. ANTLR is one of the most widely used parser generators. For example, it is used in the search of Twitter \cite{antlr-website}. Because of this popularity, many ready-made ANTLR grammars and tools exist. The grammars-v4 repository~\cite{grammars-v4} on GitHub claims that it contains around 355 grammars. Another useful tool is \emph{antlr-parse}. It parses an input with a given grammar and outputs the rules that were visited.
 
 \section{Intermediate Representations and Multi-Pass Translation}
 \label{section:ir-multipass}
-A compiler translates a program from one language into another. A \emph{transpiler}, also called a source-to-source compiler, does this between two languages of a similar level of abstraction. Babel is a transpiler for grammar formats. Both compilers and transpilers are usually built as \emph{multi-pass} translators. They do not translate their input in a single step. Instead, they split the work into several passes. Each pass has one clear task and passes its result to the next one. Commom passes include
+A compiler translates a program from one language into another. A \emph{transpiler} does this between two languages of a similar level of abstraction. Babel is a transpiler for grammar formats. Both compilers and transpilers are usually built as \emph{multi-pass} translators. They do not translate their input in a single step. Instead, they split the work into several passes. Each pass has one clear task and passes its result to the next one. Commom passes include
 
 \begin{itemize}
     \item \textbf{Front end:} reads the input and converts it into an intermediate representation (IR).
@@ -334,7 +334,7 @@ A compiler translates a program from one language into another. A \emph{transpil
 
 The IR sits between the front end and the back end. It is a data structure that does not belong to the input format or to the output format, but keeps the meaning of the input. This separates two concerns. The front end only has to understand the input format, and the back end only has to write the output format. Neither has to know anything about the other.
 
-This separation makes translators reusable. Without an IR, translating between $N$ formats needs up to $N \times (N-1)$ separate translators, one for every ordered pair. With an IR, each format needs only one front end and one back end, so $2N$ components are enough. A new input format needs one new front end, and a new output format needs one new back end. Each new component works together with all existing ones.
+This separation makes translators reusable. Without an IR, translating between $N$ formats needs up to $N \times (N-1)$ separate translators, one for every pair. With an IR, each format needs only one front end and one back end, so $2N$ components are enough. A new input format needs one new front end, and a new output format needs one new back end. Each new component works together with all existing ones.
 
 \subsection{Example: LLVM} 
 LLVM~\cite{lattner04-llvm} is one of the best-known frameworks built around an IR. Front ends for languages such as C and C++ (Clang), Rust and Swift translate their input into the LLVM IR. Back ends then turn the IR into machine code for architectures such as x86, ARM, and WebAssembly. Any front end can be combined with any back end, so supporting a new language or a new architecture needs only one new component.
@@ -402,73 +402,170 @@ Like Nautilus (Section~\ref{section:nautilus}), greybox Grammarinator mutates tr
 
 Because Grammarinator reads ANTLR grammars natively, it serves as the baseline in this thesis. It fuzzes with the original ANTLR grammar, while Nautilus fuzzes with the grammar that Babel translates. Chapter~\ref{chapter:evaluation} compares the two.
 
+% DRAFT: replacement for the chapter "Babel" in thesis.tex.
 \chapter{Babel}
 \label{chapter:babel}
-Babel is a grammar translation framework for fuzzers and the main contribution of this thesis. It was made to bridge the gap between commonly supported Context Free Grammar formats and less supported and/or propriatary fuzzer grammar formats.
-\section{Architecture and Structure}
+Babel, the main contribution of this thesis, is a framework for translating widely supported context-free grammar formats into fuzzer-specific formats. This thesis implements the translation from ANTLR (Section~\ref{section:antlr}) to Nautilus (Section~\ref{section:nautilus}). Its design pursues four goals: a modular architecture, the preservation of grammatical structure, output that the target fuzzer can load without manual changes, and the generation of inputs close to the source language. Exact language equivalence is not guaranteed (Section~\ref{section:babel-limitations}).
+
+\section{Architecture}
+\label{section:babel-architecture}
 \begin{figure}[H]
     \centering
     \includegraphics[width=1.0\textwidth]{MultiPassCompiler.png}
-    \caption{The Babel control flow}
+    \caption{The multi-pass architecture of Babel}
     \label{fig:ir-arch}
 \end{figure}
-Babel is a modular multi-pass transpiler \ref{section:ir-multipass}.
-As is shown in \ref{fig:ir-arch} babel is build to work on adapters connected by an intermediate representation. This architecture was choosen so that for every new grammar format only a encoding or a decoding adapter have to be created. When a end user intends to make a grammar format available to be consumed the user has to write a encoder, a pice of software used to transform a given input to the Intermediate Representation, if the user wants to generate in a certain format the user has to write a decoder, a pice of software used to transofmr the Intermediate Representation to the desired output grammar format
+Babel is a modular multi-pass transpiler (Section~\ref{section:ir-multipass}), in which adapters are connected by an intermediate representation (IR), as shown in Figure~\ref{fig:ir-arch}. An \emph{encoder} translates a source format into the IR, and a \emph{decoder} translates the IR into a target format. Supporting an additional format therefore requires only the corresponding adapter.
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=1.0\textwidth]{BabelControlFlow.png}
+    \caption{The control flow of Babel}
     \label{fig:babel-conflow}
-    \caption{The Babel control flow}
 \end{figure}
-To use Babel first the user supplies the \emph{cli} with the source grammar files and a target grammar format. Then the \emph{cli} delegates to the \emph{core} which determines which decoder and encoder to use und supplies the \emph{encoder} with the source grammar files. the encoder transforms the grammar files and additional flags into the IR which make the \emph{core} execute the decoder with the generated IR to then have the grammar in the resulting target format.
+Figure~\ref{fig:babel-conflow} shows the control flow. The command line interface accepts the grammar files, the start rule, an output path, and optionally a whitespace mode (Section~\ref{section:babel-whitespace}). The core component then invokes the encoder and the decoder. It currently always uses the ANTLR encoder and the Nautilus decoder; the selection of other adapters is not yet implemented.
+% TODO: check that BabelControlFlow.png does not show a choice of target format
+
 \section{Intermediate Representation}
-The intermediate representation (IR) of Babel is the communication layer between the encoding and the decoding adapters (Section~\ref{section:ir-multipass}). It is built on EBNF (Section~\ref{section:ebnf}). Both describe context-free grammars, and both have shorthands for optional parts and repetitions. The IR is a recursive data structure with the following elements: terminals, nonterminals, sequences, alternatives, optionals, and repetitions.
+\label{section:babel-ir}
+The IR is based on EBNF (Section~\ref{section:ebnf}) and adds two kinds of terminals: \emph{ranges} and \emph{raw regular expressions}. Both avoid lengthy rewrites of constructs such as character sets. EBNF was preferred over BNF because it retains more structural information. Rewriting EBNF into BNF is straightforward, whereas recovering repetitions and optional elements from BNF requires pattern recognition. A decoder can thus use these constructs directly or rewrite them.
 
-Babel extends EBNF with two elements. A \emph{range} defines a start and an end character, such as \texttt{a} to \texttt{z}. A \emph{raw regular expression} passes a regular expression from the source grammar directly to the target grammar. Real grammar formats use both constructs often, for example character sets in ANTLR and regular expressions in Nautilus. Without them, many rules would need long and error-prone rewrites.
-
-EBNF was chosen because it keeps more information than BNF. Rewriting EBNF to BNF is a static rewrite step, but recovering repetitions and optionals from BNF means recognising patterns in the rules. If the IR were BNF, a target format with its own repetition syntax would have to do this recognition itself. With EBNF, the encoder records the repetition once, and each decoder either uses it directly or rewrites it into plain rules. A plain BNF grammar is still valid input, because it is the special case of the IR without optionals and repetitions. \\ EBNF like grammar formats like ANTLR are also very common so a direct translation into an IR is easier to do. % Quote here some examples like PEG, Treesitter etc.
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{BabelIr.png}
+    \includegraphics[width=1.0\textwidth]{BabelIR.png}
     \caption{Structure of the Babel IR}
     \label{fig:babel-ir}
 \end{figure}
+As shown in Figure~\ref{fig:babel-ir}, a \texttt{BabelIr} maps each rule name to a \texttt{BabelProduction}. A production contains a \texttt{BabelBlockList}, an ordered list of alternatives. Each alternative is a \texttt{BabelBlock}, that is, a sequence of \emph{atoms}. An atom is a terminal (a literal, a character or number range, or a raw regular expression), a nonterminal, a nested block list, or a quantifier applied to another atom: \texttt{BabelOptional}, \texttt{BabelStar}, or \texttt{BabelPlus}.
 
-Figure~\ref{fig:babel-ir} shows the structure of the IR. A grammar consists of rules. Each rule has a name and a list of alternatives, called \emph{options} in Babel. An option is a sequence of \emph{atoms}. Atoms are the smallest parts of a rule and can themselves contain options, which allows nesting.
+\section{ANTLR Encoder}
+\label{section:babel-encoder}
+First, each file is parsed using a parser generated from the ANTLR grammar in grammars-v4~\cite{antlr-gram-v4}. Second, each parse tree is translated into the \emph{AntlrIr}, which additionally represents negations, wildcards, and skipped or hidden alternatives. Third, the rules of all files are merged into the Babel IR, negations and wildcards are resolved, and separators are inserted. The intermediate step is necessary because resolving these constructs in parser rules requires all tokens, which may be defined in a separate lexer file. If a rule is defined several times, the last definition is used. Imports are not followed, so imported files must be supplied as input.
 
-\paragraph{Structure.}
-The structural elements of Babel contain and organise atoms. At the top level, a \texttt{BabelIr} maps each rule name to a \texttt{BabelProduction}, which holds the alternatives of that rule. These alternatives are stored in a \texttt{BabelBlockList}, an ordered collection of options, each represented by a \texttt{BabelBlock}. A block is a single alternative of a rule and consists of an ordered sequence of atoms. Blocks are only valid inside a block list.
+\paragraph{Wildcards and negation.}
+In lexer rules, the wildcard becomes the regular expression \verb|.|, and a negation becomes a negated character class. Negation is supported only for characters, ranges, character sets, and references to single-character lexer rules; other cases cause an error. In parser rules, both constructs refer to tokens and are translated into helper rules. A wildcard permits any lexer rule. A negation permits all lexer rules and implicit literals that it does not exclude, where an \emph{implicit literal} is a literal in a parser rule without a corresponding lexer rule. Skipped and hidden alternatives are omitted. Fragments, however, are not identified and are therefore incorrectly treated as tokens.
 
-\paragraph{Atoms.}
-Atoms are the elements from which a block is composed. The most basic are terminals (\texttt{BabelTerminal}), which match concrete text and take the form of a literal string, a range of characters or numbers, or a raw regular expression. Nonterminals (\texttt{BabelNonterminal}) instead refer to another rule by name. A \texttt{BabelBlockList} can also appear as an atom, in which case it expresses a nested block of alternatives. Finally, quantification is expressed by control structures, each of which wraps a single atom and specifies how often it may occur: \texttt{BabelOptional} permits zero or one occurrence, \texttt{BabelStar} zero or more, and \texttt{BabelPlus} one or more.
+\paragraph{Actions, predicates, and commands.}
+Actions and semantic predicates are ignored. Of the lexer commands, only \texttt{skip} and \texttt{channel} are considered, and every channel is treated as hidden. Rules from all lexer modes are collected without their mode restrictions.
 
-\subsection{Example Translation}
-\begin{lstlisting}[caption={ANTLR Input}, label={lst:ir-ex-ant}]
-    NUMBER : DIGIT+ ('.' DIGIT+)? ;
-    fragment DIGIT : [0-9] ;
+\section{Whitespace Handling}
+\label{section:babel-whitespace}
+ANTLR grammars typically discard whitespace and comments in the lexer, so parser rules do not mention them. A generator must restore these separators: otherwise, the keyword \texttt{SELECT} and the identifier \texttt{x} yield the single token \texttt{SELECTx}. If a grammar has skipped or hidden rules, Babel inserts separators into parser rules according to one of four modes:
+\begin{description}
+    \item[\texttt{space}] inserts a single space.
+    \item[\texttt{none}] inserts nothing.
+    \item[\texttt{skipped}] inserts one or more strings generated from the skipped rules, including comments. A line comment generated without a newline can absorb the following tokens.
+    \item[\texttt{auto}] (default) selects one fixed separator. It selects a newline if a skipped rule matches it and no non-skipped lexer rule can match a newline, or a carriage return and newline, on its own. Otherwise, it selects a space if a skipped rule matches one, and no separator if none does.
+\end{description}
+A newline is preferred because it also terminates tokens that extend to the end of a line. For the newline check, \texttt{auto} considers only lexer rules that no other lexer rule references, and it assumes a match if a rule cannot be analysed.
+
+Separators are inserted between the elements of a sequence, but currently not between iterations of a repetition. In a rule such as \verb|ID*|, consecutive identifiers can therefore merge.
+% TODO: either fix this in antlr_ir_decoder.py (and rerun the evaluation) or keep it as a limitation.
+
+\section{Nautilus Decoder}
+\label{section:babel-decoder}
+The decoder operates in four stages: preprocessing, rewriting, flattening, and printing.
+
+\paragraph{Preprocessing.}
+Four passes prepare the IR. First, referenced but undefined symbols, such as tokens produced by custom lexer code, are defined as the empty string. Second, parts that cannot derive a finite string are removed, since Nautilus rejects grammars containing them. This affects unproductive rules and the alternatives, optional elements, and \texttt{*} repetitions that depend on them. The translation fails if the start rule is unproductive. The remaining passes add a \texttt{START} rule referring to the selected start rule and define \texttt{EOF} as the empty string.
+
+\paragraph{Rewriting.}
+Because Nautilus lacks EBNF operators and nested choices, the decoder replaces them with helper rules (Table~\ref{tab:babel-rewrite}). The result, the \emph{NautilusIr}, remains nested.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textbf{IR construct} & \textbf{Helper rule $H$} \\
+        \midrule
+        $x?$          & $H \rightarrow x \mid \varepsilon$ \\
+        $x*$          & $H \rightarrow x\,H \mid \varepsilon$ \\
+        $x+$          & $H \rightarrow x\,H \mid x$ \\
+        $(a \mid b)$  & $H \rightarrow a \mid b$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Rewriting of EBNF constructs in the Nautilus decoder}
+    \label{tab:babel-rewrite}
+\end{table}
+
+\paragraph{Flattening and printing.}
+The NautilusIr is flattened into a list of named rules. Blocks consisting only of regular expressions are merged; in mixed blocks, each expression receives its own rule. Each alternative is then printed as a \texttt{ctx.rule} or \texttt{ctx.regex} call. Printing escapes content for Python, escapes braces in Nautilus rules, isolates terminals whose trailing backslash would escape a following brace, joins surrogate pairs, and removes lone surrogates.
+
+\paragraph{Restriction to ASCII.}
+\label{subsection:babel-ascii}
+The regular expression generator of Nautilus in LibAFL~\cite{libafl-github} handles only ASCII ranges correctly and can crash on others. The decoder therefore restricts wildcards and character classes to ASCII; the wildcard also excludes the newline. Alternatives using a class without ASCII characters are removed. A rule left without alternatives is replaced by an expression matching one printable ASCII character. String literals are unaffected.
+% TODO: cite the LibAFL version, and an issue or the source location for this behaviour.
+
+\section{Example Translation}
+\label{section:babel-example}
+Listing~\ref{lst:babel-ex-antlr} shows an example grammar, and Figure~\ref{fig:babel-ir-example} the IR of its rules \texttt{NUMBER} and \texttt{DIGIT}, which preserves both repetitions and the optional element.
+
+\begin{lstlisting}[caption={ANTLR input of the example}, label={lst:babel-ex-antlr}, basicstyle=\small\ttfamily]
+grammar Example;
+list    : NUMBER (',' NUMBER)* ';' note? EOF ;
+note    : ~(NUMBER | ';') ;
+NUMBER  : DIGIT+ ('.' DIGIT+)? ;
+fragment DIGIT : [0-9] ;
+WORD    : [a-z]+ ;
+WS      : [ \t\r\n]+ -> skip ;
 \end{lstlisting}
-Taking the example ANTLR grammar from Figure~\ref{lst:ir-ex-ant} which describes a language containing a digit with optional decimals like $1.2$ or $42$. Using the current implementation of the ANTLR-to-IR encoder the ANTLR grammar will be encoded to the structure described in \ref{fig:babel-ir-example}
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.7\textwidth]{BabelIrNumberDigitExample.png}
     \caption{IR tree for the ANTLR rules \texttt{NUMBER} and \texttt{DIGIT}}
     \label{fig:babel-ir-example}
 \end{figure}
-% TODO: Evaluate if this whole section should go into implementation. if not this might lead to a nasty split in reading flow
-\section{Implementation}
-\subsection{ANTLR Encoder}
-The ANTLR encoder works in multiple passes and uses different intermediate representations between each procesing step. At first each input file is parsed to a parse tree using the antlr grammar from grammars-v4 \cite{antlr-gram-v4}.This parse tree is then, for each file, processed into the \emph{AntlrIr}, a representation in between the parse tree of the ANTLR grammar and the BabelIr. The AntlrIr production is like the BabelIr but including symbols like negations, wildcards and certain commands. The AntlrIr is then converted to the BabelIr by merging the AntlrIr representation of each file (grammars lexer and parser files) into BabelIr as well as expanding negations and wildcards. \\ 
-% This next paragraph might be in implementation 
-Negations and wildcards need information about all rules used in the grammar to accurately generate helper rules. Each helper rules is generated like the following 
-\begin{description}
-    \item[Negation] for each negation a helper rule is generated with each possible rule, in this case all rules without the negated rule, being able to be generated at this position
-    \item[Wildcard] a single wildcard rule is generated which can generate all possible rules
-\end{description}
-\subsection{Nautilus Decoder}
-The Nautilus decoder also works in multiple passes and uses two different intermediate representations for processing. A first preprocessing pass by adding a START rule and a EOF rule. The first step, transforming BabelIr into NautilusIr, the EBNF operations of BabelIr are converted to BNF like operations for the Nautilus Grammar format. the Nautilus IR still stays nested. The second step, transforming NautilusIr to Rules, is flattening the nested NautilusIR into named rules due to Nautilus not supporting nested rules. The last step is turning the Rules into python code. due to the Rules already being in the right BNF like format the last step is transforming the Rules into qualifiers like \textbf{ctx.rule("...", "...")}
-% Mention the stateful generator cause i like the idea. also that every process is required to have one bcs im paranoid of name colliding rules lol
-\section{Limitations of Babel}
-Babel and its IR are build to process and represent at most context free grammars \ref{section:cfg}. This means that, should a grammar format, require operations which need more a expressive grammar babel wont be able to accuratly represent the grammar format. For Example if an ANTLR grammar requires the use of actions or commands \ref{section:antlr} for the grammar to be valid it cannot generally be converted to CFG due to arbitrary code execution being present.
+
+Listing~\ref{lst:babel-ex-naut} shows part of the output for the start rule \texttt{list} in \texttt{auto} mode.
+
+\begin{lstlisting}[caption={Excerpt of the generated Nautilus grammar (reordered and shortened)}, label={lst:babel-ex-naut}, basicstyle=\scriptsize\ttfamily, breaklines=true]
+ctx.rule("START", "{List}")
+ctx.rule("EOF", "")
+
+ctx.rule("List", "{NUMBER}\n{List_0__GENERATED}\n;\n{List_1__GENERATED}\n{EOF}")
+ctx.rule("List_0__GENERATED_0__GENERATED", ",\n{NUMBER}")
+ctx.rule("List_0__GENERATED", "{List_0__GENERATED_0__GENERATED}{List_0__GENERATED}")
+ctx.rule("List_0__GENERATED", "")
+ctx.rule("List_1__GENERATED", "{Note}")
+ctx.rule("List_1__GENERATED", "")
+
+ctx.rule("Note", "{NOT_LEXER_RULES_0__GENERATED}")
+ctx.rule("NOT_LEXER_RULES_0__GENERATED", "{DIGIT}")
+ctx.rule("NOT_LEXER_RULES_0__GENERATED", "{WORD}")
+ctx.rule("NOT_LEXER_RULES_0__GENERATED", ",")
+
+ctx.regex("DIGIT", "[0-9]")
+\end{lstlisting}
+
+Since only the skipped rule \texttt{WS} can match a newline, \texttt{auto} inserts newlines into parser rules but not into lexer rules. No separator appears between iterations of the repetition, which is harmless here because each iteration begins with a comma. The negation yields \texttt{WORD}, the implicit literal \verb|','|, and the fragment \texttt{DIGIT}. The latter is incorrect: a generated digit is lexed as a \texttt{NUMBER}, which the negation excludes.
+
+\section{Limitations}
+\label{section:babel-limitations}
+One limitation is inherent in the representation: the IR describes only context-free grammars (Section~\ref{section:cfg}). Actions and semantic predicates contain arbitrary code and cannot, in general, be expressed in such a grammar. Where a language depends on them, Babel's output may produce inputs that the source grammar rejects. Nautilus supports Python code through \texttt{ctx.script}, but the IR cannot represent it.
+
+Table~\ref{tab:babel-limitations} summarizes the limitations of the current implementation, which further work could address.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{@{}p{4.2cm}p{9cm}@{}}
+        \toprule
+        \textbf{Limitation} & \textbf{Effect} \\
+        \midrule
+        Other lexer commands & Changes of mode or token type, for example, are ignored. \\
+        Lexer modes & Mode restrictions are lost. \\
+        Token priority & Generated strings may be lexed as unintended tokens. \\
+        Fragments & They are treated as tokens in parser wildcards and negations. \\
+        Repetition separators & Tokens of consecutive iterations can merge. \\
+        ASCII restriction & Non-ASCII members of character classes are not generated. \\
+        Undefined tokens & They are generated as empty strings. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Limitations of the current implementation}
+    \label{tab:babel-limitations}
+\end{table}
+
 \chapter{Evaluation}
 \label{chapter:evaluation}
 \section{Goals \& Research Questions}

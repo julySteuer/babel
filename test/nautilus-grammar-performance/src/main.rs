@@ -29,7 +29,7 @@ use serde::{Deserialize, Serialize};
 
 use antlr::TokenVocabulary;
 
-const USAGE: &str = "usage: nautilus-grammar-performance [-n <seeds>] [--depth <n>] [--candidates <m>] [--per-rule] [--per-rule-csv <csv>] [--start-rule <name>] [--dump-seeds <dir>] [--antlr-timeout <secs>] [--antlr <g4>]...
+const USAGE: &str = "usage: nautilus-grammar-performance [-n <seeds>] [--depth <n>] [--candidates <m>] [--per-rule] [--per-rule-csv <csv>] [--start-rule <name>] [--dump-seeds <dir>] [--antlr-timeout <secs>] [--antlr-rules <file>] [--antlr <g4>]...
        [--histogram <csv>] [--antlr-histogram <csv>] [--discovery <csv>] <nautilus-grammar.py>
   -n, --seeds <n>         number of random seeds to generate (default 1000)
   --depth <n>             max tree depth for the generator (default 60)
@@ -43,6 +43,8 @@ const USAGE: &str = "usage: nautilus-grammar-performance [-n <seeds>] [--depth <
   --start-rule <name>     ANTLR start rule used to parse the seeds (default: first parser rule found)
   --dump-seeds <dir>      write every executed seed as <dir>/seed_<i>.txt (for debugging a grammar)
   --antlr-timeout <secs>  kill antlr4-parse after this long on one seed and count the seed as timed out (default 20)
+  --antlr-rules <file>    the ANTLR rules coverage is measured against, one name per line (default: the rules
+                          found in the --antlr files by this tool's own regexes)
   --antlr <g4>            original ANTLR grammar file (repeatable); enables ANTLR rule coverage
                           via antlr4-parse (slow: one JVM run per distinct seed)
   --histogram <csv>       per Nautilus production: nonterminal,production,seeds (0 = never reached)
@@ -239,6 +241,7 @@ fn main() {
     let mut start_rule_flag: Option<String> = None;
     let mut dump_dir: Option<PathBuf> = None;
     let mut antlr_timeout = 20u64;
+    let mut antlr_rules_file: Option<PathBuf> = None;
     let (mut per_rule, mut per_rule_csv): (bool, Option<String>) = (false, None);
     let (mut histogram, mut antlr_histogram, mut discovery): (Option<String>, Option<String>, Option<String>) = (None, None, None);
     let (mut grammar, mut g4): (Option<String>, Vec<PathBuf>) = (None, Vec::new());
@@ -253,6 +256,7 @@ fn main() {
             "--dump-seeds" => dump_dir = Some(flag(&a, args.next())),
             "--antlr-timeout" => antlr_timeout = flag(&a, args.next()),
             "--per-rule-csv" => per_rule_csv = Some(flag(&a, args.next())),
+            "--antlr-rules" => antlr_rules_file = Some(flag(&a, args.next())),
             "--antlr" => g4.push(flag(&a, args.next())),
             "--histogram" => histogram = Some(flag(&a, args.next())),
             "--antlr-histogram" => antlr_histogram = Some(flag(&a, args.next())),
@@ -291,7 +295,16 @@ fn main() {
         .collect();
     let parser_rules = antlr::parser_rule_names(&sources);
     let start_rule = start_rule_flag.or_else(|| parser_rules.first().cloned()).unwrap_or_default();
-    let antlr_total: BTreeSet<String> = parser_rules.into_iter().chain(antlr::lexer_rule_names(&sources)).collect();
+    let antlr_total: BTreeSet<String> = match &antlr_rules_file {
+        Some(path) => std::fs::read_to_string(path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()))
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .map(String::from)
+            .collect(),
+        None => parser_rules.into_iter().chain(antlr::lexer_rule_names(&sources)).collect(),
+    };
     if !g4.is_empty() && start_rule.is_empty() {
         eprintln!("no parser rules found in the antlr grammar(s)");
         exit(1);

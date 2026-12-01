@@ -24,6 +24,7 @@ GRAMMARS_V4_URL = "https://github.com/antlr/grammars-v4"
 REPO_ROOT = Path(__file__).resolve().parents[4]
 FUZZER_DIR = REPO_ROOT / "test" / "nautilus-grammar-performance"
 FUZZER_BIN = FUZZER_DIR / "target" / "release" / "nautilus-grammar-performance"
+RULE_COUNTER = REPO_ROOT / "scripts" / "antlr-grammar-stats" / "antlr_grammar_stats.py"
 
 # Comments, but string literals and char sets are matched too (and kept) so that `'//'` or `'/*'` in a rule is
 # not read as the start of a comment.
@@ -185,6 +186,34 @@ def build_fuzzer() -> None:
     subprocess.run(["cargo", "build", "--release"], cwd=FUZZER_DIR, check=True)
 
 
+def build_rule_counter() -> None:
+    """Generates the parser of the rule counter once, before the grammars are evaluated in parallel."""
+    subprocess.run([sys.executable, str(RULE_COUNTER), "--build-only"], check=True)
+
+
+def count_coverage_rules(unit: GrammarUnit) -> dict[str, list[str]]:
+    """The rules ANTLR rule coverage is measured against: all parser rules and all lexer rules that are neither
+    fragments nor skipped or hidden, as found by scripts/antlr-grammar-stats. Raises if a file has syntax errors,
+    because rules may be missing then."""
+    result = subprocess.run(
+        [sys.executable, str(RULE_COUNTER), "--json", *(str(f) for f in unit.files)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    try:
+        stats = json.loads(result.stdout)
+    except json.JSONDecodeError as err:
+        raise RuntimeError(f"rule counting failed: {result.stderr.strip()}") from err
+    if stats["syntax_errors"]:
+        raise RuntimeError(f"rule counting failed: {stats['syntax_errors'][0]}")
+    rules = stats["unit"]["rules"]
+    return {
+        "parser": rules["parser"],
+        "lexer": sorted(set(rules["lexer"]) - set(rules["skipped_or_hidden"])),
+    }
+
+
 def translate_to_nautilus(
     unit: GrammarUnit, start_symbol: str, output: Path, whitespace: str = "auto"
 ) -> None:
@@ -219,6 +248,8 @@ def run_fuzzer(
     candidates: int = DEFAULT_CANDIDATES,
     seed_timeout: int = DEFAULT_SEED_TIMEOUT,
     timeout: int | None = None,
+    *,
+    rules_file: Path,
 ) -> dict:
     """Generates `candidates` random trees, parses the `repetitions` deepest ones with ANTLR and reports the coverage."""
     if timeout is None:  # every seed may use up its limit, plus time for translating and generating
@@ -237,6 +268,8 @@ def run_fuzzer(
                 start_rule,
                 "--antlr-timeout",
                 str(seed_timeout),
+                "--antlr-rules",
+                str(rules_file),
                 *(arg for f in unit.files for arg in ("--antlr", str(f))),
                 str(nautilus_grammar),
             ],
@@ -345,6 +378,9 @@ def evaluate_unit(
         if check_only:
             check_nautilus(nautilus_grammar, depth)
             return {"name": unit.name, "status": "ok", **start}
+        rules = count_coverage_rules(unit)
+        rules_file = nautilus_grammar.with_suffix(".rules")
+        rules_file.write_text("".join(f"{name}\n" for name in (*rules["parser"], *rules["lexer"])))
         report = run_fuzzer(
             nautilus_grammar,
             unit,
@@ -354,7 +390,9 @@ def evaluate_unit(
             candidates,
             seed_timeout,
             timeout,
+            rules_file=rules_file,
         )
+        report |= {"parser_rules": len(rules["parser"]), "lexer_rules": len(rules["lexer"])}
     except subprocess.CalledProcessError as err:
         return {
             "name": unit.name,
@@ -565,6 +603,8 @@ def main() -> None:
 
     if not args.translate_only:
         build_fuzzer()
+    if not args.translate_only and not args.check_only:
+        build_rule_counter()
 
     with tempfile.TemporaryDirectory(prefix="babel-eval-") as tmp:
         tmp_path = Path(tmp)
