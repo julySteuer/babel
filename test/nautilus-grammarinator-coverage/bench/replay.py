@@ -1,9 +1,9 @@
 """Coverage over time of one trial, measured by replaying its saved inputs in the order they were found through the
 llvm-cov build of the harness (build/cov). Both fuzzers are measured this way, so their numbers are comparable.
 
-    python3 bench/replay.py <nautilus|grammarinator> <trial-dir> <duration-seconds>
+    python3 bench/replay.py <target> <nautilus|grammarinator> <trial-dir> <duration-seconds>
 
-Writes <trial-dir>/replay.csv. Only sqlite3.c is counted.
+Writes <trial-dir>/replay.csv. Only the target's SOURCES (targets/<target>/target.sh) are counted, not the harness.
 """
 
 from __future__ import annotations
@@ -19,7 +19,6 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COV_BIN = ROOT / "build" / "cov"
 BATCH = 500  # inputs per process
 INPUT_TIMEOUT = 5  # seconds per input, higher than the fuzzing timeout of 2s because the llvm-cov build is slower
 METRICS = ("branches", "lines", "functions")
@@ -61,14 +60,14 @@ def checkpoints(duration: float) -> list[float]:
     return sorted(spaced | rounded | {float(duration)})
 
 
-def replay(files: list[Path], profiles: Path, scratch: Path) -> int:
+def replay(cov_bin: Path, files: list[Path], profiles: Path, scratch: Path) -> int:
     """Runs the inputs and returns how many of them did not finish (timeout or crash)."""
     env = os.environ | {"LLVM_PROFILE_FILE": str(profiles / "%p-%m.profraw"), "COV_INPUT_TIMEOUT": str(INPUT_TIMEOUT)}
 
     def run(batch: list[Path]) -> bool:
-        # cwd is a scratch directory: inputs with ATTACH or VACUUM INTO write files
+        # cwd is a scratch directory: inputs may write files (SQLite: ATTACH, VACUUM INTO)
         result = subprocess.run(
-            [str(COV_BIN), *map(str, batch)], cwd=scratch, env=env, check=False,
+            [str(cov_bin), *map(str, batch)], cwd=scratch, env=env, check=False,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         return result.returncode == 0
@@ -82,25 +81,30 @@ def replay(files: list[Path], profiles: Path, scratch: Path) -> int:
     return failed
 
 
-def summarize(profile: Path) -> dict[str, tuple[int, int]]:
+def summarize(cov_bin: Path, sources: list[str], profile: Path) -> dict[str, tuple[int, int]]:
     output = subprocess.run(
-        ["llvm-cov", "export", str(COV_BIN), f"-instr-profile={profile}", "-summary-only"],
+        ["llvm-cov", "export", str(cov_bin), f"-instr-profile={profile}", "-summary-only"],
         capture_output=True, check=True,
     ).stdout
-    for entry in json.loads(output)["data"][0]["files"]:
-        if entry["filename"].endswith("/sqlite3.c"):
-            return {m: (entry["summary"][m]["covered"], entry["summary"][m]["count"]) for m in METRICS}
-    sys.exit("llvm-cov reported no coverage for sqlite3.c")
+    counted = {str(cov_bin.parent / "src" / source) for source in sources}
+    entries = [e for e in json.loads(output)["data"][0]["files"] if e["filename"] in counted]
+    if len(entries) != len(counted):
+        sys.exit(f"llvm-cov reported {len(entries)} of {len(counted)} source file(s): {sorted(counted)}")
+    return {m: tuple(sum(e["summary"][m][k] for e in entries) for k in ("covered", "count")) for m in METRICS}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("target", help="name of a folder in targets/")
     parser.add_argument("fuzzer", choices=["nautilus", "grammarinator"])
     parser.add_argument("trial", type=Path)
     parser.add_argument("duration", type=float, help="length of the fuzzing run in seconds")
     args = parser.parse_args()
 
     trial = args.trial.resolve()
+    build = ROOT / "build" / args.target
+    cov_bin = build / "cov"
+    sources = (build / "cov-sources.txt").read_text().split()
     load = nautilus_inputs if args.fuzzer == "nautilus" else grammarinator_inputs
     inputs = sorted(load(trial), key=lambda i: (i[0], i[1].name))
     if not inputs:
@@ -119,7 +123,7 @@ def main() -> None:
             while end < len(inputs) and (inputs[end][0] <= time or time == times[-1]):
                 end += 1
             if end > done:
-                failed += replay([f for _, f in inputs[done:end]], profiles, scratch)
+                failed += replay(cov_bin, [f for _, f in inputs[done:end]], profiles, scratch)
                 raw = list(profiles.glob("*.profraw"))
                 if raw:
                     merged = tmp_path / "merged.profdata"
@@ -130,7 +134,7 @@ def main() -> None:
                     merged.replace(total)
                     for f in raw:
                         f.unlink()
-                    current = summarize(total)
+                    current = summarize(cov_bin, sources, total)
                 done = end
             if current is not None:
                 row = {"seconds": time, "inputs": done}

@@ -1,109 +1,16 @@
-# Fuzz an instrumented sqlite with LibAFL+Nautilus (babel-translated grammar) and
-# Grammarinator greybox/AFL++ (original ANTLR grammar); compare cumulative edge coverage (out/*.csv).
+# Fuzz an instrumented target with LibAFL+Nautilus (babel-translated grammar) and Grammarinator greybox/AFL++
+# (original ANTLR grammar), and compare the coverage. Every recipe takes the name of a folder in targets/:
+#
+#   just run json 1h      one run of both fuzzers and a plot
+#
+# Shared tools are built into build/, per target files into build/<target>/, results into out/<target>/.
+# For repeated runs with llvm-cov replay see bench/run_benchmark.sh.
 root    := justfile_directory()
 build   := root / 'build'
-out     := root / 'out'
-harness := build / 'harness'
 fuzzer  := root / 'target' / 'release' / 'nautilus-grammarinator-coverage'
 jobs    := env('JOBS', '4')  # parallel compile jobs for AFL++ (lower on small machines / VMs)
-sqlite  := 'https://www.sqlite.org/2025/sqlite-amalgamation-3500400.zip'
-g4      := 'https://raw.githubusercontent.com/antlr/grammars-v4/master/sql/sqlite'
-
-# sqlite amalgamation (sancov-instrumented) + harness
-harness:
-    mkdir -p {{build}}/sa {{build}}/g4
-    [ -f {{build}}/sa/sqlite3.c ] || { curl -sL {{sqlite}} -o {{build}}/sa.zip && unzip -qjo {{build}}/sa.zip -d {{build}}/sa; }
-    clang -O1 -w -fsanitize-coverage=trace-pc-guard -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -c {{build}}/sa/sqlite3.c -o {{build}}/sqlite3.o
-    clang -O1 -I{{build}}/sa {{root}}/harness.c {{build}}/sqlite3.o -lm -o {{harness}}
-
-grammar:
-    mkdir -p {{build}}/g4
-    [ -f {{build}}/g4/SQLiteParser.g4 ] || { curl -sL {{g4}}/SQLiteLexer.g4 -o {{build}}/g4/SQLiteLexer.g4; curl -sL {{g4}}/SQLiteParser.g4 -o {{build}}/g4/SQLiteParser.g4; }
-
-# Build everything the fuzzers need (no fuzzing)
-build: harness harness-afl grafl nautilus-build
-
-nautilus-build: grammar
-    cargo build --release --manifest-path={{root}}/Cargo.toml
-    uv run babel-cli translate -i {{build}}/g4/SQLiteLexer.g4 {{build}}/g4/SQLiteParser.g4 -o {{build}}/nautilus.py -s parse
-
-# LibAFL+Nautilus (AFL++-style forkserver, same afl-clang-fast harness as Grammarinator) on the babel-translated grammar. limit: executions (`90000`), time (`30m`, `12h`, `3d`) or `inf` (until Ctrl-C).
-# out/nautilus.csv is written while running (step,edges,seconds).
-nautilus limit: harness-afl nautilus-build (nautilus-run limit)
-
-nautilus-run limit:
-    rm -rf {{out}}/nautilus-corpus; mkdir -p {{out}}
-    {{fuzzer}} {{build}}/nautilus.py {{build}}/harness-afl {{out}}/nautilus.csv {{limit}} {{out}}/nautilus-corpus
-
-# --- Grammarinator, greybox: C++ backend as an AFL++ custom mutator (coverage-guided tree mutation) ---
 afl     := env('AFL_DIR', build / 'aflpp')  # set AFL_DIR to use an existing AFL++ checkout (e.g. the aflplusplus docker image)
-cxx     := build / 'cxx-build'
-dylib   := cxx / 'lib' / 'libgrafl-sqlite' + if os() == 'macos' { '.dylib' } else { '.so' }
-afl_out := out / 'grammarinator-afl'
-# Deviations from Grammarinator's defaults (unlimited depth/tokens): AFL++ refuses inputs > 1 MB, so the tokens are capped (seeds + mutator);
-# the seed generator additionally needs -d 20 (it segfaults on unlimited depth). The AFL++ mutator itself runs with default depth.
-tokens  := '1500'
-
-# AFL++ (afl-fuzz, afl-clang-fast, afl-plot), built from source into build/aflpp
-aflpp:
-    [ -x {{afl}}/afl-fuzz ] || { git clone -q --depth 1 https://github.com/AFLplusplus/AFLplusplus {{afl}} && PATH={{llvm}}$PATH AFL_CC={{cc}} make -C {{afl}} -j{{jobs}} source-only NO_PYTHON=1 NO_NYX=1; }
-
-# Grammarinator's C++ backend (same release as the python package): generator/decoder tools + libgrafl-sqlite (the AFL++ mutator).
-# Needs cmake and conan (`uv tool install conan`).
-grafl: grammar aflpp
-    [ -d {{build}}/gr-src ] || git clone -q --depth 1 --branch 26.1 https://github.com/renatahodovan/grammarinator {{build}}/gr-src
-    [ -f ~/.conan2/profiles/default ] || conan profile detect
-    mkdir -p {{build}}/genpp
-    uv run grammarinator-process {{build}}/g4/SQLiteLexer.g4 {{build}}/g4/SQLiteParser.g4 --language hpp -o {{build}}/genpp
-    cd {{build}}/gr-src/grammarinator-cxx && python3 dev/build.py --builddir {{cxx}} --generator SQLiteGenerator --includedir {{build}}/genpp --afl-includedir {{afl}}/include --serializer grammarinator::runtime::SimpleSpaceSerializer --grafl --decode --generate
-
-# the same sqlite + harness, instrumented by afl-clang-fast instead of the sancov callbacks in harness.c
-harness-afl: harness aflpp
-    AFL_PATH={{afl}} AFL_CC={{cc}} AFL_CXX={{cc}}++ {{afl}}/afl-clang-fast -O1 -w -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -DAFL_BUILD -I{{build}}/sa {{root}}/harness.c {{build}}/sa/sqlite3.c -lm -o {{build}}/harness-afl
-
-# Grammarinator + AFL++. limit: seconds (`600`), time (`30m`, `12h`, `3d`) or `inf` (until Ctrl-C; the report steps then
-# still run if you interrupt, otherwise run `just grammarinator-report`). Seeds come from the C++ blackbox generator
-# (as trees); AFL++ then mutates them guided by edge coverage. Outputs: out/grammarinator-afl (AFL++ dir, plot_data),
-# out/grammarinator-afl-plot (afl-plot graphs), out/grammarinator.csv (step=execs, edges, seconds), build/tests (decoded queue for `cov`)
-grammarinator limit='60': harness-afl grafl (grammarinator-run limit) grammarinator-report
-
-grammarinator-run limit:
-    mkdir -p {{out}}
-    rm -rf {{build}}/seeds {{build}}/seeds-trees {{afl_out}} {{afl_out}}-plot {{build}}/tests
-    mkdir -p {{build}}/seeds {{build}}/tests
-    {{cxx}}/bin/grammarinator-generate-sqlite -d 20 --max-tokens {{tokens}} -n 50 -o {{build}}/seeds/%d.sql --population {{build}}/seeds-trees --keep-trees
-    l={{limit}}; case $l in inf) v="";; *s) v="-V ${l%s}";; *m) v="-V $((${l%m}*60))";; *h) v="-V $((${l%h}*3600))";; *d) v="-V $((${l%d}*86400))";; *) v="-V $l";; esac; \
-      AFL_SKIP_CPUFREQ=1 AFL_NO_AFFINITY=1 AFL_NO_UI=1 AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 AFL_CUSTOM_MUTATOR_ONLY=1 AFL_CUSTOM_MUTATOR_LIBRARY={{dylib}} GRAFL_MAX_TOKENS={{tokens}} \
-      {{afl}}/afl-fuzz -i {{build}}/seeds-trees -o {{afl_out}} $v -t 2000 -- {{build}}/harness-afl @@ || true
-
-# CSV, decoded queue (for `cov`) and afl-plot graphs from an existing out/grammarinator-afl
-grammarinator-report:
-    mkdir -p {{build}}/tests {{out}}
-    awk -F', ' 'BEGIN{print "step,edges,seconds"} !/^#/{print $12 "," $13 "," $1}' {{afl_out}}/default/plot_data > {{out}}/grammarinator.csv
-    # in batches: a long run's queue (full paths of 20k+ files) exceeds the command line length limit
-    find {{afl_out}}/default/queue -maxdepth 1 -type f -print0 | xargs -0 {{cxx}}/bin/grammarinator-decode-sqlite -o {{build}}/tests
-    # keep the decoded inputs next to the other results: build/ is lost with the container
-    rm -rf {{out}}/grammarinator-corpus && mkdir -p {{out}}/grammarinator-corpus && cp -a {{build}}/tests/. {{out}}/grammarinator-corpus/
-    # only graphs: a failure here must not fail the run
-    -PATH={{gnu}}{{afl}}:$PATH {{afl}}/afl-plot {{afl_out}}/default {{afl_out}}-plot
-
-# Both fuzzers in parallel (until Ctrl-C by default, or give e.g. 12h), then the report. Ctrl-C stops both cleanly.
-forever limit='inf': harness harness-afl grafl nautilus-build
-    #!/usr/bin/env bash
-    set -m   # job control: background jobs keep SIGINT enabled and get their own process groups
-    just nautilus-run {{limit}} &
-    just grammarinator-run {{limit}} &
-    trap 'kill -INT %1 %2 2>/dev/null' INT TERM
-    while kill -0 %1 2>/dev/null || kill -0 %2 2>/dev/null; do wait 2>/dev/null; done
-    trap - INT TERM
-    just grammarinator-report
-    just plot
-
-# overlay of out/nautilus.csv and out/grammarinator.csv (edges vs executions) -> out/edges.png and out/edges-time.png (needs gnuplot)
-plot:
-    gnuplot -e "nautilus='{{out}}/nautilus.csv'; grammarinator='{{out}}/grammarinator.csv'; output='{{out}}/edges.png'; output_time='{{out}}/edges-time.png'" {{root}}/plot.gp
-
-ca   := build / 'cov-analysis' / 'cov-analysis'
+ca      := build / 'cov-analysis' / 'cov-analysis'
 
 llvm_bin := env('LLVM_BIN', if os() == 'macos' { '/opt/homebrew/opt/llvm/bin' } else { '' })
 gnu_bin  := env('GNU_BIN', if os() == 'macos' { '/opt/homebrew/opt/findutils/libexec/gnubin:/opt/homebrew/opt/coreutils/libexec/gnubin' } else { '' })
@@ -113,17 +20,168 @@ llvm := if llvm_bin == '' { '' } else { llvm_bin + ':' }
 gnu  := if gnu_bin == '' { '' } else { gnu_bin + ':' }
 cc   := if llvm_bin == '' { 'clang' } else { llvm_bin / 'clang' }
 
-# llvm-cov build of the same harness for cov-analysis (needs llvm: `brew install llvm` / `apt install llvm`)
-covbin: harness
-    [ -d {{build}}/cov-analysis ] || git clone -q --depth 1 https://github.com/AFLplusplus/cov-analysis {{build}}/cov-analysis
-    {{ca}} driver -o {{build}}/coverage_driver.c
-    PATH={{llvm}}$PATH CC={{cc}} {{ca}} build sh -c '$CC $CFLAGS $CPPFLAGS -w -O1 -DCOV_BUILD -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -I{{build}}/sa {{build}}/sa/sqlite3.c {{root}}/harness.c {{build}}/coverage_driver.c $LDFLAGS -lm -o {{build}}/cov'
+# names of all targets
+targets:
+    @ls {{root}}/targets
 
-# cov-analysis reports (HTML/JSON) for both corpora + a diff; run `just all n` first
-cov: covbin
-    mkdir -p {{build}}/covrun
-    cd {{build}}/covrun && PATH={{llvm}}{{gnu}}$PATH {{ca}} -d {{out}}/nautilus-corpus --layout flat -e '{{build}}/cov @@' -o {{out}}/cov-nautilus -t 2 --queue-timeout 5
-    cd {{build}}/covrun && PATH={{llvm}}{{gnu}}$PATH {{ca}} -d {{build}}/tests --layout flat -e '{{build}}/cov @@' -o {{out}}/cov-grammarinator -t 2 --queue-timeout 5
-    {{ca}} diff -o {{out}}/cov-diff {{out}}/cov-grammarinator/coverage.json {{out}}/cov-nautilus/coverage.json
+# download the target's sources and its ANTLR grammar
+fetch target:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source '{{root}}/targets/{{target}}/target.sh'
+    dir='{{build}}/{{target}}'
+    mkdir -p "$dir/src" "$dir/g4"
+    fetch_sources "$dir/src"
+    for g in $GRAMMARS; do
+      f="$dir/g4/$(basename "$g")"
+      [ -f "$f" ] || { curl -sSfL "https://raw.githubusercontent.com/antlr/grammars-v4/$G4_REV/$g" -o "$f.tmp" && mv "$f.tmp" "$f"; }
+    done
 
-all n secs='60': (nautilus n) (grammarinator secs) (nautilus n) (grammarinator secs)
+# AFL++ (afl-fuzz, afl-clang-fast, afl-plot), built from source into build/aflpp
+aflpp:
+    [ -x {{afl}}/afl-fuzz ] || { git clone -q --depth 1 https://github.com/AFLplusplus/AFLplusplus {{afl}} && PATH={{llvm}}$PATH AFL_CC={{cc}} make -C {{afl}} -j{{jobs}} source-only NO_PYTHON=1 NO_NYX=1; }
+
+# the target + harness, instrumented by afl-clang-fast. Both fuzzers run this binary.
+harness-afl target: (fetch target) aflpp
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source '{{root}}/targets/{{target}}/target.sh'
+    dir='{{build}}/{{target}}'
+    sources=(); for s in $SOURCES; do sources+=("$dir/src/$s"); done
+    includes=(-I"$dir/src"); for i in ${INCLUDES:-}; do includes+=(-I"$dir/src/$i"); done
+    AFL_PATH='{{afl}}' AFL_CC='{{cc}}' AFL_CXX='{{cc}}++' '{{afl}}/afl-clang-fast' -O1 -w $DEFINES -DAFL_BUILD "${includes[@]}" \
+      '{{root}}/common/main.c' '{{root}}/targets/{{target}}/harness.c' "${sources[@]}" $LIBS -o "$dir/harness-afl"
+
+# Build everything the fuzzers need for one target (no fuzzing)
+build target: (harness-afl target) (grafl target) (nautilus-build target)
+
+# build and the llvm-cov harness for every target
+build-all:
+    for t in $(ls {{root}}/targets); do just build $t && just covbin $t || exit 1; done
+
+# --- Nautilus (LibAFL, AFL++-style forkserver) on the babel-translated grammar ---
+nautilus-build target: (fetch target)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source '{{root}}/targets/{{target}}/target.sh'
+    dir='{{build}}/{{target}}'
+    cargo build --release --manifest-path='{{root}}/Cargo.toml'
+    grammars=(); for g in $GRAMMARS; do grammars+=("$dir/g4/$(basename "$g")"); done
+    uv run babel-cli translate -i "${grammars[@]}" -o "$dir/nautilus.py" -s "$START" --whitespace "${WHITESPACE:-auto}"
+
+# limit: executions (`90000`), time (`30m`, `12h`, `3d`) or `inf` (until Ctrl-C).
+# out/<target>/nautilus.csv is written while running (step,edges,seconds).
+nautilus target limit: (harness-afl target) (nautilus-build target) (nautilus-run target limit)
+
+nautilus-run target limit:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir='{{build}}/{{target}}' out='{{root}}/out/{{target}}'
+    rm -rf "$out/nautilus-corpus"; mkdir -p "$out"
+    # the coverage map must hold all edges of the binary; 65536 (AFL++ default) is the minimum
+    edges=$(AFL_DUMP_MAP_SIZE=1 "$dir/harness-afl") || true   # prints the size, then exits with 255 on purpose
+    [[ $edges =~ ^[0-9]+$ ]] || { echo "cannot read the map size of $dir/harness-afl" >&2; exit 1; }
+    export AFL_MAP_SIZE=$(( edges > 65536 ? (edges + 63) / 64 * 64 : 65536 ))
+    exec '{{fuzzer}}' "$dir/nautilus.py" "$dir/harness-afl" "$out/nautilus.csv" '{{limit}}' "$out/nautilus-corpus"
+
+# --- Grammarinator, greybox: C++ backend as an AFL++ custom mutator (coverage-guided tree mutation) ---
+# Deviation from Grammarinator's defaults (unlimited depth/tokens): AFL++ refuses inputs > 1 MB, so the tokens are capped
+# (seeds + mutator, TOKENS in target.sh); the seed generator additionally needs -d 20 (it segfaults on unlimited depth).
+# The AFL++ mutator itself runs with default depth.
+
+# Grammarinator's C++ backend (same release as the python package): generator/decoder tools + libgrafl (the AFL++ mutator).
+# Needs cmake and conan (`uv tool install conan`).
+grafl target: (fetch target) aflpp
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source '{{root}}/targets/{{target}}/target.sh'
+    dir='{{build}}/{{target}}' src='{{build}}/gr-src'
+    [ -d "$src" ] || git clone -q --depth 1 --branch 26.1 https://github.com/renatahodovan/grammarinator "$src"
+    [ -f ~/.conan2/profiles/default ] || conan profile detect
+    mkdir -p "$dir/genpp"
+    grammars=(); for g in $GRAMMARS; do grammars+=("$dir/g4/$(basename "$g")"); done
+    uv run grammarinator-process "${grammars[@]}" --language hpp -o "$dir/genpp"
+    cd "$src/grammarinator-cxx"
+    python3 dev/build.py --builddir "$dir/cxx" --generator "$GENERATOR" --suffix '{{target}}' --includedir "$dir/genpp" \
+      --afl-includedir '{{afl}}/include' --serializer "grammarinator::runtime::$SERIALIZER" --grafl --decode --generate
+
+# Grammarinator + AFL++. limit: seconds (`600`), time (`30m`, `12h`, `3d`) or `inf` (until Ctrl-C; the report steps then
+# still run if you interrupt, otherwise run `just grammarinator-report <target>`). Seeds come from the C++ blackbox
+# generator (as trees); AFL++ then mutates them guided by edge coverage. Outputs in out/<target>/: grammarinator-afl
+# (AFL++ dir, plot_data), grammarinator-afl-plot, grammarinator.csv (step=execs, edges, seconds), grammarinator-corpus.
+grammarinator target limit='60': (harness-afl target) (grafl target) (grammarinator-run target limit) (grammarinator-report target)
+
+grammarinator-run target limit:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source '{{root}}/targets/{{target}}/target.sh'
+    dir='{{build}}/{{target}}' out='{{root}}/out/{{target}}'
+    lib="$dir/cxx/lib/libgrafl-{{target}}.{{ if os() == 'macos' { 'dylib' } else { 'so' } }}"
+    mkdir -p "$out"
+    rm -rf "$dir/seeds" "$dir/seeds-trees" "$out/grammarinator-afl" "$out/grammarinator-afl-plot" "$dir/tests"
+    mkdir -p "$dir/seeds" "$dir/tests"
+    "$dir/cxx/bin/grammarinator-generate-{{target}}" -d 20 --max-tokens "$TOKENS" -n 50 -o "$dir/seeds/%d.$EXT" --population "$dir/seeds-trees" --keep-trees
+    l='{{limit}}'; case $l in inf) v="";; *s) v="-V ${l%s}";; *m) v="-V $((${l%m}*60))";; *h) v="-V $((${l%h}*3600))";; *d) v="-V $((${l%d}*86400))";; *) v="-V $l";; esac
+    AFL_SKIP_CPUFREQ=1 AFL_NO_AFFINITY=1 AFL_NO_UI=1 AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 AFL_CUSTOM_MUTATOR_ONLY=1 \
+      AFL_CUSTOM_MUTATOR_LIBRARY="$lib" GRAFL_MAX_TOKENS="$TOKENS" \
+      '{{afl}}/afl-fuzz' -i "$dir/seeds-trees" -o "$out/grammarinator-afl" $v -t 2000 -- "$dir/harness-afl" @@ || true
+
+# CSV, decoded queue (for the coverage replay) and afl-plot graphs from an existing out/<target>/grammarinator-afl
+grammarinator-report target:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir='{{build}}/{{target}}' out='{{root}}/out/{{target}}'
+    mkdir -p "$dir/tests" "$out"
+    awk -F', ' 'BEGIN{print "step,edges,seconds"} !/^#/{print $12 "," $13 "," $1}' "$out/grammarinator-afl/default/plot_data" > "$out/grammarinator.csv"
+    # in batches: a long run's queue (full paths of 20k+ files) exceeds the command line length limit
+    find "$out/grammarinator-afl/default/queue" -maxdepth 1 -type f -print0 | xargs -0 "$dir/cxx/bin/grammarinator-decode-{{target}}" -o "$dir/tests"
+    # keep the decoded inputs next to the other results: build/ is lost with the container
+    rm -rf "$out/grammarinator-corpus" && mkdir -p "$out/grammarinator-corpus" && cp -a "$dir/tests/." "$out/grammarinator-corpus/"
+    # only graphs: a failure here must not fail the run
+    PATH='{{gnu}}{{afl}}':$PATH '{{afl}}/afl-plot' "$out/grammarinator-afl/default" "$out/grammarinator-afl-plot" || true
+
+# One run of both fuzzers in parallel (until Ctrl-C by default, or give e.g. 12h), then report and plot.
+# Ctrl-C stops both cleanly.
+run target limit='inf': (build target)
+    #!/usr/bin/env bash
+    set -m   # job control: background jobs keep SIGINT enabled and get their own process groups
+    just nautilus-run {{target}} {{limit}} &
+    nautilus=$!
+    just grammarinator-run {{target}} {{limit}} &
+    grammarinator=$!
+    trap 'kill -INT %1 %2 2>/dev/null' INT TERM
+    failed=0
+    for job in nautilus:$nautilus grammarinator:$grammarinator; do
+      pid=${job#*:}
+      # wait returns early when Ctrl-C hits, so repeat until the job is gone (works with the bash 3.2 of macOS)
+      while true; do wait $pid; status=$?; kill -0 $pid 2>/dev/null || break; done
+      [ $status = 0 ] || [ $status = 130 ] || { echo "${job%:*} failed (exit $status)" >&2; failed=1; }
+    done
+    trap - INT TERM
+    [ $failed = 0 ] || exit 1
+    just grammarinator-report {{target}}
+    just plot {{target}}
+
+# live edge counts of both fuzzers -> out/<target>/edges.png and edges-time.png (needs gnuplot)
+plot target:
+    gnuplot -e "target='{{target}}'; nautilus='{{root}}/out/{{target}}/nautilus.csv'; grammarinator='{{root}}/out/{{target}}/grammarinator.csv'; output='{{root}}/out/{{target}}/edges.png'; output_time='{{root}}/out/{{target}}/edges-time.png'" {{root}}/plot.gp
+
+# llvm-cov build of the same harness, for the coverage replay and cov-analysis (needs llvm: `brew install llvm` / `apt install llvm`)
+covbin target: (fetch target)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source '{{root}}/targets/{{target}}/target.sh'
+    dir='{{build}}/{{target}}'
+    [ -d '{{build}}/cov-analysis' ] || git clone -q --depth 1 https://github.com/AFLplusplus/cov-analysis '{{build}}/cov-analysis'
+    '{{ca}}' driver -o '{{build}}/coverage_driver.c'
+    sources=""; for s in $SOURCES; do sources+=" $dir/src/$s"; done
+    includes="-I$dir/src"; for i in ${INCLUDES:-}; do includes+=" -I$dir/src/$i"; done
+    printf '%s\n' $SOURCES > "$dir/cov-sources.txt"   # read by bench/replay.py
+    PATH='{{llvm}}'$PATH CC='{{cc}}' '{{ca}}' build sh -c "\$CC \$CFLAGS \$CPPFLAGS -w -O1 -DCOV_BUILD $DEFINES $includes $sources {{root}}/targets/{{target}}/harness.c {{build}}/coverage_driver.c \$LDFLAGS $LIBS -o $dir/cov"
+
+# cov-analysis reports (HTML/JSON) for both corpora + a diff; run `just run <target> <limit>` first
+cov target: (covbin target)
+    mkdir -p {{build}}/{{target}}/covrun
+    cd {{build}}/{{target}}/covrun && PATH={{llvm}}{{gnu}}$PATH {{ca}} -d {{root}}/out/{{target}}/nautilus-corpus --layout flat -e '{{build}}/{{target}}/cov @@' -o {{root}}/out/{{target}}/cov-nautilus -t 2 --queue-timeout 5
+    cd {{build}}/{{target}}/covrun && PATH={{llvm}}{{gnu}}$PATH {{ca}} -d {{root}}/out/{{target}}/grammarinator-corpus --layout flat -e '{{build}}/{{target}}/cov @@' -o {{root}}/out/{{target}}/cov-grammarinator -t 2 --queue-timeout 5
+    {{ca}} diff -o {{root}}/out/{{target}}/cov-diff {{root}}/out/{{target}}/cov-grammarinator/coverage.json {{root}}/out/{{target}}/cov-nautilus/coverage.json

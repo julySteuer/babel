@@ -24,7 +24,7 @@ SUPPORT_FILE = "Python3/LexerAdaptor.py"
 # one directory per commit and ANTLR version; ignored by git through the `**_generated` pattern
 PARSER_DIR = Path(__file__).resolve().parent / "_generated" / f"{GRAMMARS_V4_COMMIT[:12]}-{ANTLR_VERSION}"
 
-KINDS = ("parser", "lexer", "fragment")
+KINDS = ("parser", "lexer")  # fragments are no tokens of their own and are not counted
 # the lexer rules with one of these commands; their names are listed in addition to their kind
 HIDING_COMMANDS = ("skip", "channel(HIDDEN)")
 HIDDEN = "skipped_or_hidden"
@@ -84,10 +84,9 @@ def count_rules(paths: list[Path]) -> tuple[dict[Path, dict[str, list[str]]], li
                 self.rules["parser"].append(ctx.RULE_REF().getText())
 
         def enterLexerRuleSpec(self, ctx):  # also called for the rules of every `mode`
-            if ctx.TOKEN_REF() is not None:
-                kind = "fragment" if ctx.FRAGMENT() is not None else "lexer"
+            if ctx.TOKEN_REF() is not None and ctx.FRAGMENT() is None:
                 self.lexer_rule = ctx.TOKEN_REF().getText()
-                self.rules[kind].append(self.lexer_rule)
+                self.rules["lexer"].append(self.lexer_rule)
 
         def exitLexerRuleSpec(self, ctx):
             self.lexer_rule = None

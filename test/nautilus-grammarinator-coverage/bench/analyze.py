@@ -1,12 +1,13 @@
-"""Compares all replayed trials of a results directory (<results>/<fuzzer>/trial-NN/replay.csv).
+"""Compares all replayed trials of a results directory (<results>/<target>/<fuzzer>/trial-NN/replay.csv).
 
     python3 bench/analyze.py <results-dir>
 
-Writes into <results-dir>/analysis:
+Writes into <results-dir>/<target>/analysis:
   <metric>-over-time.png   median and middle 50% of the trials, logarithmic time axis
   <metric>-final.png       every trial's final value
   final.csv                one row per trial
-  stats.txt                medians, two-sided Mann-Whitney U test and Vargha-Delaney A12
+  stats.txt                medians, two-sided Mann-Whitney U test and Vargha-Delaney A12 (only with at least 2 trials per fuzzer)
+and <results-dir>/summary.txt with the reports of all targets.
 """
 
 from __future__ import annotations
@@ -44,7 +45,7 @@ def a12(first: list[float], second: list[float]) -> float:
     return wins / (len(first) * len(second))
 
 
-def plot_over_time(trials: dict, metric: str, output: Path) -> None:
+def plot_over_time(trials: dict, target: str, metric: str, output: Path) -> None:
     figure, axes = plt.subplots(figsize=(10, 5))
     for fuzzer, runs in trials.items():
         if not runs:
@@ -64,8 +65,8 @@ def plot_over_time(trials: dict, metric: str, output: Path) -> None:
                           color=color, alpha=0.2, linewidth=0)
     axes.set_xscale("log")
     axes.set_xlabel("Time in seconds (log scale)")
-    axes.set_ylabel(f"SQLite {metric} covered (llvm-cov)")
-    axes.set_title(f"{metric.capitalize()} covered over time: median and middle 50% of the trials")
+    axes.set_ylabel(f"{target} {metric} covered (llvm-cov)")
+    axes.set_title(f"{target}: {metric} covered over time, median and middle 50% of the trials")
     axes.grid(True, alpha=0.3)
     axes.legend(loc="lower right")
     figure.tight_layout()
@@ -73,7 +74,7 @@ def plot_over_time(trials: dict, metric: str, output: Path) -> None:
     plt.close(figure)
 
 
-def plot_final(trials: dict, metric: str, output: Path) -> None:
+def plot_final(trials: dict, target: str, metric: str, output: Path) -> None:
     present = [f for f in FUZZERS if trials[f]]
     values = [[rows[-1][f"{metric}_covered"] for rows in trials[f].values()] for f in present]
     figure, axes = plt.subplots(figsize=(6, 5))
@@ -82,22 +83,18 @@ def plot_final(trials: dict, metric: str, output: Path) -> None:
         offsets = np.linspace(-0.12, 0.12, len(points)) if len(points) > 1 else [0]
         axes.scatter(position + np.array(offsets), points, color=FUZZERS[fuzzer][1], s=22, zorder=3)
     axes.set_xticks(range(1, len(present) + 1), [FUZZERS[f][0] for f in present])
-    axes.set_ylabel(f"SQLite {metric} covered at the end")
+    axes.set_ylabel(f"{target} {metric} covered at the end")
     axes.grid(True, axis="y", alpha=0.3)
     figure.tight_layout()
     figure.savefig(output, dpi=200)
     plt.close(figure)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("results", type=Path)
-    args = parser.parse_args()
-
-    trials = load(args.results)
+def analyze(results: Path, target: str) -> str | None:
+    trials = load(results)
     if not any(trials.values()):
-        parser.error(f"no replay.csv under {args.results}")
-    out = args.results / "analysis"
+        return None
+    out = results / "analysis"
     out.mkdir(exist_ok=True)
 
     with (out / "final.csv").open("w", newline="") as handle:
@@ -107,10 +104,10 @@ def main() -> None:
             for name, rows in runs.items():
                 writer.writerow([fuzzer, name, int(rows[-1]["inputs"]), *(int(rows[-1][f"{m}_covered"]) for m in METRICS)])
 
-    report = [f"trials: " + ", ".join(f"{f} {len(r)}" for f, r in trials.items())]
+    report = [f"target: {target}", "trials: " + ", ".join(f"{f} {len(r)}" for f, r in trials.items())]
     for metric in METRICS:
-        plot_over_time(trials, metric, out / f"{metric}-over-time.png")
-        plot_final(trials, metric, out / f"{metric}-final.png")
+        plot_over_time(trials, target, metric, out / f"{metric}-over-time.png")
+        plot_final(trials, target, metric, out / f"{metric}-final.png")
         nautilus, grammarinator = (
             [rows[-1][f"{metric}_covered"] for rows in trials[f].values()] for f in ("nautilus", "grammarinator")
         )
@@ -127,8 +124,25 @@ def main() -> None:
             report.append("  no statistical test: needs at least 2 trials per fuzzer")
     text = "\n".join(report) + "\n"
     (out / "stats.txt").write_text(text)
-    print(text, end="")
-    print(f"written to {out}")
+    return text
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("results", type=Path)
+    args = parser.parse_args()
+
+    reports = []
+    for directory in sorted(p for p in args.results.iterdir() if p.is_dir()):
+        report = analyze(directory, directory.name)
+        if report:
+            reports.append(report)
+    if not reports:
+        parser.error(f"no <target>/<fuzzer>/trial-*/replay.csv under {args.results}")
+    summary = "\n".join(reports)
+    (args.results / "summary.txt").write_text(summary)
+    print(summary, end="")
+    print(f"written to {args.results}")
 
 
 if __name__ == "__main__":

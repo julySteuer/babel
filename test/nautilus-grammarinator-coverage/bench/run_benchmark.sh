@@ -3,8 +3,10 @@
 # Runs on the HOST and only needs docker (or podman) and bash. Start it from anywhere:
 #
 #   RUNS=10 DURATION=24h test/nautilus-grammarinator-coverage/bench/run_benchmark.sh
+#   TARGETS=json RUNS=1 DURATION=1h test/nautilus-grammarinator-coverage/bench/run_benchmark.sh   # one run, no statistics
 #
 # Settings (environment variables):
+#   TARGETS    targets (folders in targets/), e.g. "sqlite json" (default: all)
 #   RUNS       trials per fuzzer                                  (default 10)
 #   DURATION   fuzzing time per trial: <n>s, <n>m, <n>h or <n>d   (default 24h)
 #   CPUS       CPUs to use, one trial each, e.g. "2,3,4,5"        (default: one per physical core, two cores left free)
@@ -23,6 +25,10 @@ FUZZ_DIR=$(dirname "$HERE")
 REPO=$(cd "$FUZZ_DIR/../.." && pwd)
 IN=/app/test/nautilus-grammarinator-coverage
 
+ALL_TARGETS=$(ls "$FUZZ_DIR/targets" | paste -sd' ' -)
+TARGETS=${TARGETS:-all}
+[ "$TARGETS" != all ] || TARGETS=$ALL_TARGETS
+read -r -a targets <<<"$TARGETS"
 RUNS=${RUNS:-10}
 DURATION=${DURATION:-24h}
 MEMORY=${MEMORY:-8g}
@@ -37,6 +43,7 @@ log() { echo "[$(date '+%F %T')] $*"; }
 case ${BASH_REMATCH[2]} in s) unit=1 ;; m) unit=60 ;; h) unit=3600 ;; d) unit=86400 ;; esac
 SECONDS_TOTAL=$(( BASH_REMATCH[1] * unit ))
 [[ $RUNS =~ ^[1-9][0-9]*$ ]] || die "RUNS must be a positive number"
+for t in "${targets[@]}"; do [ -f "$FUZZ_DIR/targets/$t/target.sh" ] || die "unknown target $t (there are: $ALL_TARGETS)"; done
 command -v "$ENGINE" >/dev/null || die "$ENGINE is not installed"
 
 if [ -z "${CPUS:-}" ]; then
@@ -49,7 +56,7 @@ IFS=, read -r -a cpus <<<"$CPUS"
 
 mkdir -p "$RESULTS/logs"
 RESULTS=$(cd "$RESULTS" && pwd)
-settings="RUNS=$RUNS DURATION=$DURATION MEMORY=$MEMORY"
+settings="TARGETS=$TARGETS RUNS=$RUNS DURATION=$DURATION MEMORY=$MEMORY"
 if [ -f "$RESULTS/settings.txt" ]; then
   [ "$(cat "$RESULTS/settings.txt")" = "$settings" ] || die "$RESULTS was started with: $(cat "$RESULTS/settings.txt")"
 else
@@ -83,8 +90,9 @@ else
       /AFLplusplus/afl-fuzz -h 2>&1 | head -1
       grep -m1 -A1 "name = \"libafl\"" Cargo.lock | tail -1
       uv pip list --python /app/.venv/bin/python3 2>/dev/null | grep -i grammarinator
-      grep -m1 "define SQLITE_VERSION " build/sa/sqlite3.h
-      sha256sum build/g4/*.g4 build/nautilus.py build/harness-afl build/cov'
+      for t in '"${targets[*]}"'; do
+        sha256sum build/$t/src/*.[ch] build/$t/g4/*.g4 build/$t/nautilus.py build/$t/harness-afl build/$t/cov
+      done'
   } >"$RESULTS/versions.txt"
 fi
 
@@ -120,20 +128,24 @@ trap stop_all INT TERM
 jobs=()
 for ((i = 1; i <= RUNS; i++)); do
   n=$(printf '%02d' "$i")
-  if ((i % 2)); then jobs+=("nautilus:$n" "grammarinator:$n"); else jobs+=("grammarinator:$n" "nautilus:$n"); fi
+  for t in "${targets[@]}"; do
+    if ((i % 2)); then jobs+=("$t:nautilus:$n" "$t:grammarinator:$n"); else jobs+=("$t:grammarinator:$n" "$t:nautilus:$n"); fi
+  done
 done
 
-run_step() { # <fuzz|replay> <fuzzer> <trial> <cpu>
-  local step=$1 fuzzer=$2 n=$3 cpu=$4 dir="$RESULTS/$2/trial-$3" name="$PREFIX-$1-$2-$3"
-  local marker="$RESULTS/logs/$fuzzer-$n.$step.done" logfile="$RESULTS/logs/$fuzzer-$n.$step.log"
+run_step() { # <fuzz|replay> <target:fuzzer:trial> <cpu>
+  local step=$1 cpu=$3 target fuzzer n
+  IFS=: read -r target fuzzer n <<<"$2"
+  local dir="$RESULTS/$target/$fuzzer/trial-$n" name="$PREFIX-$step-$target-$fuzzer-$n" id="$target-$fuzzer-$n"
+  local marker="$RESULTS/logs/$id.$step.done" logfile="$RESULTS/logs/$id.$step.log"
   [ -f "$marker" ] && return 0
-  if [ "$step" = replay ] && [ ! -f "$RESULTS/logs/$fuzzer-$n.fuzz.done" ]; then return 1; fi
+  if [ "$step" = replay ] && [ ! -f "$RESULTS/logs/$id.fuzz.done" ]; then return 1; fi
   mkdir -p "$dir"
   "$ENGINE" rm -f "$name" >/dev/null 2>&1 || true
   local duration=$DURATION
   [ "$step" = replay ] && duration=$SECONDS_TOTAL
-  log "$step $fuzzer trial $n on CPU $cpu"
-  local pin=(--entrypoint bash) command=(bench/trial.sh "$step" "$fuzzer" "$duration")
+  log "$step $target $fuzzer trial $n on CPU $cpu"
+  local pin=(--entrypoint bash) command=(bench/trial.sh "$step" "$target" "$fuzzer" "$duration")
   if [ "$PIN" = cpuset ]; then
     pin=(--cpuset-cpus "$cpu" --entrypoint bash)
   else
@@ -142,11 +154,11 @@ run_step() { # <fuzz|replay> <fuzzer> <trial> <cpu>
   fi
   if "$ENGINE" run --rm --init --name "$name" --memory "$MEMORY" \
       -e HOST_UID="$host_uid" -e HOST_GID="$host_gid" -e DURATION_SECONDS="$SECONDS_TOTAL" \
-      -v "$dir:$IN/out" "${pin[@]}" "$IMAGE" "${command[@]}" >"$logfile" 2>&1; then
+      -v "$dir:$IN/out/$target" "${pin[@]}" "$IMAGE" "${command[@]}" >"$logfile" 2>&1; then
     touch "$marker"
-    log "$step $fuzzer trial $n finished"
+    log "$step $target $fuzzer trial $n finished"
   else
-    log "$step $fuzzer trial $n FAILED, see $logfile"
+    log "$step $target $fuzzer trial $n FAILED, see $logfile"
     return 1
   fi
 }
@@ -157,7 +169,7 @@ run_phase() { # <fuzz|replay>: one worker per CPU, each works through its share 
     (
       failed=0
       for ((j = w; j < ${#jobs[@]}; j += ${#cpus[@]})); do
-        run_step "$step" "${jobs[j]%:*}" "${jobs[j]#*:}" "${cpus[w]}" || failed=1
+        run_step "$step" "${jobs[j]}" "${cpus[w]}" || failed=1
       done
       exit $failed
     ) &
@@ -168,7 +180,7 @@ run_phase() { # <fuzz|replay>: one worker per CPU, each works through its share 
 }
 
 rounds=$(((${#jobs[@]} + ${#cpus[@]} - 1) / ${#cpus[@]}))
-log "$((RUNS * 2)) trials of $DURATION on ${#cpus[@]} CPU(s) [$CPUS]: about $((rounds * SECONDS_TOTAL / 3600))h $((rounds * SECONDS_TOTAL % 3600 / 60))m of fuzzing, then replay"
+log "${#jobs[@]} trials of $DURATION on ${#cpus[@]} CPU(s) [$CPUS]: about $((rounds * SECONDS_TOTAL / 3600))h $((rounds * SECONDS_TOTAL % 3600 / 60))m of fuzzing, then replay"
 log "results: $RESULTS"
 
 failures=0
@@ -177,9 +189,9 @@ run_phase replay || failures=1
 
 log "analysis"
 "$ENGINE" run --rm -e HOST_UID="$host_uid" -e HOST_GID="$host_gid" -v "$RESULTS:/results" --entrypoint bash "$IMAGE" \
-  -c 'python3 bench/analyze.py /results; status=$?; [ -z "$HOST_UID" ] || chown -R "$HOST_UID:$HOST_GID" /results/analysis; exit $status'
+  -c 'python3 bench/analyze.py /results; status=$?; [ -z "$HOST_UID" ] || chown -R "$HOST_UID:$HOST_GID" /results/summary.txt /results/*/analysis; exit $status'
 
 if ((failures)); then
   die "some steps failed (see above). Start the same command again to repeat only those."
 fi
-log "all done: $RESULTS/analysis"
+log "all done: $RESULTS/summary.txt and $RESULTS/<target>/analysis"

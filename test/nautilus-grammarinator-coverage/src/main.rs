@@ -1,4 +1,4 @@
-//! LibAFL+Nautilus fuzzer for the instrumented sqlite harness.
+//! LibAFL+Nautilus fuzzer for an instrumented harness (see targets/).
 //! usage: nautilus-grammarinator-coverage <nautilus-grammar.py> <harness> <out.csv> <limit> <corpus-dir>
 //! <limit> is a number of executions (`90000`), a duration (`30s`, `15m`, `12h`, `3d`) or `inf` (run until Ctrl-C).
 //! Writes `step,edges,seconds` (cumulative edge coverage; one row whenever it grows, plus a final row) to <out.csv>.
@@ -43,7 +43,7 @@ static STOP: AtomicBool = AtomicBool::new(false);
 type ShProv = MmapShMemProvider;
 #[cfg(not(target_os = "macos"))]
 type ShProv = UnixShMemProvider;
-const MAP_SIZE: usize = 1 << 16; // AFL++ default; the afl-clang-fast harness maps ~46k guards into it
+const DEFAULT_MAP_SIZE: usize = 1 << 16; // AFL++ default; override with AFL_MAP_SIZE for larger targets
 
 /// Wraps the LibAFL forkserver executor (AFL++-style, like afl-fuzz does for Grammarinator) and, after each run,
 /// tracks cumulative edge coverage from the shared map, saves corpus entries and writes the CSV.
@@ -63,7 +63,7 @@ struct Counting<'a, E> {
 impl<EM, S: HasExecutions, Z, E: Executor<EM, NautilusInput, S, Z>> Executor<EM, NautilusInput, S, Z> for Counting<'_, E> {
     fn run_target(&mut self, z: &mut Z, state: &mut S, mgr: &mut EM, input: &NautilusInput) -> Result<ExitKind, Error> {
         let kind = self.inner.run_target(z, state, mgr, input)?; // forkserver run; counts the execution
-        let map = unsafe { std::slice::from_raw_parts(self.map, MAP_SIZE) };
+        let map = unsafe { std::slice::from_raw_parts(self.map, self.seen.len()) };
         let before = self.edges;
         for (i, _) in map.iter().enumerate().filter(|(_, b)| **b != 0) {
             if !std::mem::replace(&mut self.seen[i], true) {
@@ -102,6 +102,7 @@ fn main() {
         std::process::exit(1);
     };
     let (max_execs, max_time) = parse_limit(limit);
+    let map_size = std::env::var("AFL_MAP_SIZE").map_or(DEFAULT_MAP_SIZE, |s| s.parse().expect("AFL_MAP_SIZE must be a number"));
     ctrlc::set_handler(|| STOP.store(true, Ordering::SeqCst)).expect("failed to install Ctrl-C handler");
 
     let context = NautilusContext::from_file(60, grammar).expect("failed to load nautilus grammar");
@@ -109,7 +110,7 @@ fn main() {
 
     std::fs::create_dir_all(corpus).unwrap();
     let mut shmem_provider = ShProv::new().unwrap();
-    let mut shmem = shmem_provider.new_shmem(MAP_SIZE).unwrap();
+    let mut shmem = shmem_provider.new_shmem(map_size).unwrap();
     unsafe {
         shmem.write_to_env("__AFL_SHM_ID").unwrap(); // SysV id on Linux (what AFL++'s runtime reads there); LibAFL insists on it
         // macOS: AFL++ uses shm_open, and mmap shmems are identified by an open file descriptor, which AFL++'s runtime
@@ -127,21 +128,21 @@ fn main() {
     let mut feedback = feedback_or!(MaxMapFeedback::new(&observer), NautilusFeedback::new(&context));
     let mut objective = ConstFeedback::from(false);
 
-    let dir = std::env::temp_dir().join(format!("nautilus-sqlite-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nautilus-fuzz-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let forkserver = ForkserverExecutor::builder()
         .program(harness)
-        .coverage_map_size(MAP_SIZE)
+        .coverage_map_size(map_size)
         .timeout(Duration::from_secs(2))
         .arg_input_file_std()
         .build(tuple_list!(observer))
-        .expect("failed to start the forkserver (is <harness> built with afl-clang-fast? see `just harness-afl`)");
+        .expect("failed to start the forkserver (is <harness> built with afl-clang-fast? see `just harness-afl <target>`)");
     let mut executor = Counting {
         ctx: &context,
         inner: forkserver,
         map: map_ptr,
         bytes: Vec::new(),
-        seen: vec![false; MAP_SIZE],
+        seen: vec![false; map_size],
         edges: 0,
         csv: {
             let mut w = BufWriter::new(std::fs::File::create(out).unwrap());

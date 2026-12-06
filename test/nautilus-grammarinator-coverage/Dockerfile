@@ -1,12 +1,12 @@
-# Self-contained environment for the Nautilus vs. Grammarinator(AFL++) sqlite fuzzing comparison.
+# Self-contained environment for the Nautilus vs. Grammarinator(AFL++) fuzzing comparison.
 # Based on the official AFL++ image (AFL++ 5.04a, clang, cmake, gnuplot already built), so AFL++ is not compiled here.
 # Build context is the repository root (it needs the babel packages):
 #
 #   podman build -f test/nautilus-grammarinator-coverage/Dockerfile -t babel-fuzz .
 #   podman run --rm -v "$PWD/test/nautilus-grammarinator-coverage/out-docker:/app/test/nautilus-grammarinator-coverage/out" \
-#       babel-fuzz forever 20m cov
+#       babel-fuzz run json 20m
 #
-# Arguments after the image name are `just` recipes: `forever 20m` fuzzes both for 20 minutes, `cov` makes the cov-analysis reports.
+# Arguments after the image name are a `just` recipe: `run json 20m` fuzzes the JSON target with both for 20 minutes.
 FROM docker.io/aflplusplus/aflplusplus:latest
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -35,9 +35,10 @@ RUN uv sync --all-packages
 # Grammarinator's C++ backend needs C++20 <format>: the image's default g++-11 lacks it, clang 20 has it
 ENV CC=clang CXX=clang++
 
-# Build everything up front (sqlite harnesses, Grammarinator C++ mutator, Nautilus fuzzer, llvm-cov build) so a run only fuzzes
+# Build everything up front for all targets (harnesses, Grammarinator C++ mutators, Nautilus fuzzer, llvm-cov builds)
+# so a run only fuzzes
 WORKDIR /app/test/nautilus-grammarinator-coverage
-RUN just build covbin
+RUN just build-all
 
 # The Nautilus fuzzer links libpython of the uv-managed interpreter behind /app/.venv; make the loader find it
 RUN echo "$(dirname "$(dirname "$(readlink -f /app/.venv/bin/python3)")")/lib" > /etc/ld.so.conf.d/uv-python.conf && ldconfig \

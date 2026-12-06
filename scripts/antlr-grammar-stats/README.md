@@ -14,9 +14,10 @@ All arguments together form one grammar unit. A directory stands for the `.g4` f
 | Column     | Meaning                                                                    |
 |------------|----------------------------------------------------------------------------|
 | `parser`   | parser rules                                                               |
-| `lexer`    | lexer rules that are not fragments, including skipped and hidden ones      |
-| `fragment` | `fragment` lexer rules                                                     |
-| `total`    | the sum of the three                                                       |
+| `lexer`    | lexer rules, including skipped and hidden ones                             |
+| `total`    | the sum of the two                                                         |
+
+`fragment` lexer rules are not counted.
 
 - `--json` also lists, as `skipped_or_hidden`, the lexer rules with `-> skip` or `-> channel(HIDDEN)`.
   `nautilus-antlr-test` uses this: its coverage counts the `parser` rules and the `lexer` rules that are not in that list.
