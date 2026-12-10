@@ -101,6 +101,8 @@ grafl target: (fetch target) aflpp
     mkdir -p "$dir/genpp"
     grammars=(); for g in $GRAMMARS; do grammars+=("$dir/g4/$(basename "$g")"); done
     uv run grammarinator-process "${grammars[@]}" --language hpp -o "$dir/genpp"
+    # targets whose grammar has target-language code (superClass, actions) adapt the generated C++ here
+    ! declare -F prepare_generated >/dev/null || prepare_generated "$dir/genpp" '{{root}}/targets/{{target}}'
     cd "$src/grammarinator-cxx"
     python3 dev/build.py --builddir "$dir/cxx" --generator "$GENERATOR" --suffix '{{target}}' --includedir "$dir/genpp" \
       --afl-includedir '{{afl}}/include' --serializer "grammarinator::runtime::$SERIALIZER" --grafl --decode --generate

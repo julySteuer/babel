@@ -605,7 +605,7 @@ it is implemented in the \emph{nautilus-antlr-test} project of the Babel reposit
 \end{enumerate}
 The translation step alone can also be run without Nautilus (\texttt{--translate-only}). This isolates failures of Babel from failures of Nautilus. Both variants produce a JSON file with the status of every unit. The result of the full check is stored in the repository as \emph{test-results/check-grammars-v4.json}.
 % TODO: add Babel commit, Nautilus / LibAFL version, and the exact commands (just recipe). Mention the Docker image for reproducibility.
-
+% Version: bc984327b1b50618b289a4aef03d3a52e1da7db3
 \paragraph{Results}
 \label{subsection:eval-completeness-results}
 Table~\ref{tab:eval-completeness} shows the results. All 472 units were translated by Babel without an error, and Nautilus accepted every generated grammar and generated an input from it.

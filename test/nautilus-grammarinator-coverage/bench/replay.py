@@ -88,9 +88,16 @@ def summarize(cov_bin: Path, sources: list[str], profile: Path) -> dict[str, tup
     ).stdout
     counted = {str(cov_bin.parent / "src" / source) for source in sources}
     entries = [e for e in json.loads(output)["data"][0]["files"] if e["filename"] in counted]
-    if len(entries) != len(counted):
-        sys.exit(f"llvm-cov reported {len(entries)} of {len(counted)} source file(s): {sorted(counted)}")
+    if not entries:
+        sys.exit(f"llvm-cov reports none of the source files: {sorted(counted)}")
+    missing = counted - {e["filename"] for e in entries}
+    if missing and not summarize.warned:  # files with only data and no functions (tables) are not in the report: no code to cover
+        summarize.warned = True
+        print(f"note: no code in {', '.join(sorted(Path(m).name for m in missing))}", file=sys.stderr)
     return {m: tuple(sum(e["summary"][m][k] for e in entries) for k in ("covered", "count")) for m in METRICS}
+
+
+summarize.warned = False
 
 
 def main() -> None:
