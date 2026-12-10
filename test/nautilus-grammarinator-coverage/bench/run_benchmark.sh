@@ -91,7 +91,9 @@ else
       grep -m1 -A1 "name = \"libafl\"" Cargo.lock | tail -1
       uv pip list --python /app/.venv/bin/python3 2>/dev/null | grep -i grammarinator
       for t in '"${targets[*]}"'; do
-        sha256sum build/$t/src/*.[ch] build/$t/g4/*.g4 build/$t/nautilus.py build/$t/harness-afl build/$t/cov
+        # find: some targets (lua, pcre2) keep their sources in a subfolder of src/
+        find build/$t/src -name "*.[ch]" | sort | xargs sha256sum
+        sha256sum build/$t/g4/*.g4 build/$t/nautilus.py build/$t/harness-afl build/$t/cov
       done'
   } >"$RESULTS/versions.txt"
 fi
