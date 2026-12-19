@@ -1,0 +1,59 @@
+This is BibTeX, Version 0.99e (TeX Live 2026)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: thesis.aux
+The style file: plainnat.bst
+Database file #1: bibliography.bib
+Warning--to sort, need author or key in sqlite
+Warning--to sort, need author or key in antlr-lex-rules
+Warning--to sort, need author or key in libafl-github
+Warning--to sort, need author or key in nautilus-github
+Warning--to sort, need author or key in antlr-gram-v4
+Warning--to sort, need author or key in grammarinator-github
+Warning--empty year in antlr-gram-v4
+Warning--empty year in antlr-lex-rules
+Warning--empty year in grammarinator-github
+Warning--empty year in libafl-github
+Warning--empty year in nautilus-github
+Warning--empty year in sqlite
+You've used 18 entries,
+            2773 wiz_defined-function locations,
+            687 strings with 7816 characters,
+and the built_in function-call counts, 7198 in all, are:
+= -- 717
+> -- 260
+< -- 10
++ -- 97
+- -- 78
+* -- 494
+:= -- 956
+add.period$ -- 81
+call.type$ -- 18
+change.case$ -- 81
+chr.to.int$ -- 17
+cite$ -- 54
+duplicate$ -- 377
+empty$ -- 718
+format.name$ -- 96
+if$ -- 1650
+int.to.chr$ -- 2
+int.to.str$ -- 1
+missing$ -- 10
+newline$ -- 117
+num.names$ -- 40
+pop$ -- 235
+preamble$ -- 1
+purify$ -- 64
+quote$ -- 0
+skip$ -- 279
+stack$ -- 0
+substring$ -- 162
+swap$ -- 62
+text.length$ -- 4
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 193
+warning$ -- 12
+while$ -- 42
+width$ -- 0
+write$ -- 270
+(There were 12 warnings)

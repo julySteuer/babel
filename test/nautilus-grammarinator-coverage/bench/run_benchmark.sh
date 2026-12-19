@@ -15,6 +15,8 @@
 #   IMAGE      image name                                         (default babel-bench)
 #   SKIP_BUILD 1 = use the existing image
 #   ENGINE     docker or podman                                   (default docker)
+#   SUITE      test folder whose bench/trial.sh and bench/analyze.py run the trials (default: this one). Set by
+#              ../aflpp-seed-quality/bench/run_benchmark.sh, which reuses this script and the image.
 #
 # Phases: build the image once -> fuzz all trials -> replay all trials (only after ALL fuzzing is done, so that it
 # cannot slow a fuzzer down) -> analysis. Finished steps are skipped when the script is started again.
@@ -24,6 +26,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 FUZZ_DIR=$(dirname "$HERE")
 REPO=$(cd "$FUZZ_DIR/../.." && pwd)
 IN=/app/test/nautilus-grammarinator-coverage
+SUITE=$(cd "${SUITE:-$FUZZ_DIR}" && pwd)
+case $SUITE in "$REPO"/*) ;; *) echo "error: SUITE must be inside $REPO" >&2; exit 1 ;; esac
+SUITE_IN=/app/${SUITE#"$REPO"/}   # the suite inside the container
 
 ALL_TARGETS=$(ls "$FUZZ_DIR/targets" | paste -sd' ' -)
 TARGETS=${TARGETS:-all}
@@ -34,7 +39,7 @@ DURATION=${DURATION:-24h}
 MEMORY=${MEMORY:-8g}
 IMAGE=${IMAGE:-babel-bench}
 ENGINE=${ENGINE:-docker}
-RESULTS=${RESULTS:-$FUZZ_DIR/results/${DURATION}x${RUNS}}
+RESULTS=${RESULTS:-$SUITE/results/${DURATION}x${RUNS}}
 
 die() { echo "error: $*" >&2; exit 1; }
 log() { echo "[$(date '+%F %T')] $*"; }
@@ -147,7 +152,7 @@ run_step() { # <fuzz|replay> <target:fuzzer:trial> <cpu>
   local duration=$DURATION
   [ "$step" = replay ] && duration=$SECONDS_TOTAL
   log "$step $target $fuzzer trial $n on CPU $cpu"
-  local pin=(--entrypoint bash) command=(bench/trial.sh "$step" "$target" "$fuzzer" "$duration")
+  local pin=(--entrypoint bash) command=("$SUITE_IN/bench/trial.sh" "$step" "$target" "$fuzzer" "$duration")
   if [ "$PIN" = cpuset ]; then
     pin=(--cpuset-cpus "$cpu" --entrypoint bash)
   else
@@ -156,7 +161,7 @@ run_step() { # <fuzz|replay> <target:fuzzer:trial> <cpu>
   fi
   if "$ENGINE" run --rm --init --name "$name" --memory "$MEMORY" \
       -e HOST_UID="$host_uid" -e HOST_GID="$host_gid" -e DURATION_SECONDS="$SECONDS_TOTAL" \
-      -v "$dir:$IN/out/$target" "${pin[@]}" "$IMAGE" "${command[@]}" >"$logfile" 2>&1; then
+      -v "$dir:$SUITE_IN/out/$target" "${pin[@]}" "$IMAGE" "${command[@]}" >"$logfile" 2>&1; then
     touch "$marker"
     log "$step $target $fuzzer trial $n finished"
   else
@@ -191,7 +196,7 @@ run_phase replay || failures=1
 
 log "analysis"
 "$ENGINE" run --rm -e HOST_UID="$host_uid" -e HOST_GID="$host_gid" -v "$RESULTS:/results" --entrypoint bash "$IMAGE" \
-  -c 'python3 bench/analyze.py /results; status=$?; [ -z "$HOST_UID" ] || chown -R "$HOST_UID:$HOST_GID" /results/summary.txt /results/*/analysis; exit $status'
+  -c 'python3 '"$SUITE_IN"'/bench/analyze.py /results; status=$?; [ -z "$HOST_UID" ] || chown -R "$HOST_UID:$HOST_GID" /results/summary.txt /results/*/analysis; exit $status'
 
 if ((failures)); then
   die "some steps failed (see above). Start the same command again to repeat only those."

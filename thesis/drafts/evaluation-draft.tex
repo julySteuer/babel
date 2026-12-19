@@ -1,0 +1,93 @@
+% DRAFT (2026-12-19): rewrite of the Evaluation chapter up to (not including) Fuzzing Performance,
+% following the Writing Style Guide. Replaces thesis.tex from \chapter{Evaluation} up to \section{Fuzzing Performance}.
+% All labels of the current version are kept.
+
+\chapter{Evaluation}
+\label{chapter:evaluation}
+This chapter evaluates the translation from ANTLR to Nautilus against the three research questions from Section~\ref{section:problem-statement}. The first two experiments share a corpus of ANTLR grammars, which Section~\ref{section:eval-corpus} describes. Section~\ref{section:eval-completeness} answers RQ1 by checking whether Babel translates every grammar of this corpus into a grammar that Nautilus accepts, Section~\ref{section:eval-performance} answers RQ2 by measuring which rules of the original grammars the generated inputs reach, and Section~\ref{section:fuzz-comp} answers RQ3 by comparing Nautilus with Grammarinator on the database engine SQLite.
+
+\section{Corpus and Grammar Units}
+\label{section:eval-corpus}
+The completeness test and the rule coverage test both run on the grammars of the grammars-v4 repository~\cite{grammars-v4}. Since the repository does not say what counts as one grammar, the tests first split it into \emph{grammar units}, and this split decides which grammars the evaluation covers. This section defines the units, describes which files belong to no unit, and explains how the tests choose a start rule for each unit. The \emph{nautilus-antlr-test} project of the Babel repository~\cite{babel-github} implements the split as well as both tests.
+% TODO: add the grammars-v4 commit hash and the clone date of the runs from 2026-12-06 (502 units).
+
+\subsection{Defining a Grammar Unit}
+The repository states that it contains 355 grammars, but this number cannot be reproduced from the repository itself. Counting \texttt{.g4} files gives too many grammars, since one grammar often consists of several files, such as a lexer file, a parser file, and imported grammars. Counting pairs of lexer and parser files gives too many as well, since the repository also contains example grammars, copies for other targets, and several versions of the same grammar. The tests therefore rely on the metadata of the repository: every grammar directory contains a file \texttt{desc.xml}, which describes the grammar, for example with its supported targets, its test inputs, and in some cases its start rule. This leads to the following definition.
+\begin{quote}
+A \emph{grammar unit} is a directory that contains a \texttt{desc.xml} and at least one \texttt{.g4} file. Its files are all \texttt{.g4} files of this directory.
+\end{quote}
+Babel receives all files of a unit together, since a grammar can import other grammar files from its directory. With this definition, the repository contains 502 units. The number is higher than 355, since versions and dialects of a grammar have a directory and a \texttt{desc.xml} of their own, such as the ANTLR grammars in \texttt{v2}, \texttt{v3}, and \texttt{v4}. The tests would skip a unit that contains no parser rule, since a fuzzer needs a parser rule to start from, and a unit with the same files as an earlier one.
+
+\subsection{Excluded Files}
+Since a unit requires a \texttt{desc.xml}, the 19 directories of the repository that contain \texttt{.g4} files but no \texttt{desc.xml} belong to no unit. They hold, for example, an older copy of the repository and grammars with which ANTLR tests itself, so leaving them out avoids testing a grammar twice. A few of them may contain grammars of their own, which the evaluation does not cover.
+% TODO: recheck the 19 directories on the clone used for the 502-unit runs (the number comes from the older clone).
+
+\subsection{Start Rule}
+\label{subsection:eval-start-rule}
+Every translation needs a start rule, since Babel turns it into the rule \texttt{START} at which Nautilus begins, as Section~\ref{section:babel-decoder} describes. If the \texttt{desc.xml} of a unit names a parser rule of the unit as its \texttt{entry-point}, the tests use this rule. Otherwise, they choose a rule with a heuristic, which prefers a parser rule that no other rule references and that uses \texttt{EOF}, then any rule that uses \texttt{EOF}, then any rule that no other rule references, and finally the first rule of the files. Before the heuristic reads the rules, it removes comments, string literals, character sets, and code blocks in braces, so that code in actions does not count as a rule. Only 85 of the 502 units declare an entry point, so the start rule of the other 417 units comes from the heuristic, which can choose a rule that the authors of the grammar did not intend. Such a rule does not change the result of the completeness test, which only needs some valid rule, but it can lower the rule coverage, since no generated input reaches a rule that the chosen start rule cannot reach. Section~\ref{section:eval-performance} therefore reports the coverage of both groups.
+
+\section{Completeness}
+\label{section:eval-completeness}
+\paragraph{Goal}
+The completeness test answers RQ1 by checking, for every unit of the corpus, whether Babel translates it and whether Nautilus accepts the result. A unit passes if Babel finishes the translation without an error and Nautilus then loads the translated grammar and generates an input from it. The test does not show which inputs the translated grammar generates, which the rule coverage test in Section~\ref{section:eval-performance} measures.
+
+\paragraph{Setup}
+\label{paragraph:eval-completeness-setup}
+For every unit, the test chooses the start rule as Section~\ref{subsection:eval-start-rule} describes and translates the unit with the command line interface of Babel. It then passes the translated grammar to \emph{nautilus-grammar-performance}, a program of the Babel repository that uses the Nautilus generator of LibAFL~0.16~\cite{libafl-github}. This program loads the grammar, generates one input, and exits. No ANTLR tool runs in this test, so a failure in this step is always a failure of the translated grammar or of Nautilus. The generator receives a size budget of 10,000 nodes per input, the same as in the rule coverage test, since with its default budget of 60 it cannot generate an input for grammars whose rules nest deeply. The separator mode from Section~\ref{section:babel-whitespace} changes the parser rules of the translated grammar, and the mode \texttt{skipped} also adds references to the skipped and hidden rules, so each mode yields a different grammar. The test therefore runs once for each of the four modes and records for every unit the status \emph{ok}, \emph{skipped}, or \emph{error}, together with the reason for a failure, in the file \texttt{test-results/\allowbreak{}check-grammars-}\textit{mode}\texttt{.json} of the Babel repository.
+% Check: "default budget of 60" is the --depth default of nautilus-grammar-performance (main.rs); the Python
+% side calls the 10,000 a "tree size budget in nodes". Make sure both sentences use the right unit.
+% TODO: add the Babel commit, the exact commands (just recipe), and the Docker image.
+
+\paragraph{Results}
+\label{subsection:eval-completeness-results}
+Table~\ref{tab:eval-completeness} lists the result of the completeness test for each separator mode.
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{@{}lrrrr@{}}
+        \toprule
+        & \texttt{auto} & \texttt{space} & \texttt{none} & \texttt{skipped} \\
+        \midrule
+        Grammar units                                & 502 & 502 & 502 & 502 \\
+        Skipped                                      & 0   & 0   & 0   & 0   \\
+        Translated by Babel and accepted by Nautilus & 502 & 502 & 502 & 502 \\
+        Failed                                       & 0   & 0   & 0   & 0   \\
+        \bottomrule
+    \end{tabular}
+    \caption{Results of the completeness test on the grammars-v4 corpus, per separator mode.}
+    \label{tab:eval-completeness}
+\end{table}
+No unit failed in any mode, so the separator mode does not affect whether Nautilus accepts a translated grammar of this corpus. This answers RQ1: Babel translates all 502 grammar units of grammars-v4 into grammars that Nautilus accepts.
+% TODO: add the total runtime and the number of parallel jobs (4 in the result files).
+
+\section{Rule Coverage}
+\label{section:eval-performance}
+\paragraph{Goal}
+A grammar that Nautilus accepts can still generate inputs that miss parts of the language of its source, for example if the ANTLR lexer splits a generated input into other tokens than the translated rules intend, as Section~\ref{section:babel-limitations} describes. The rule coverage test answers RQ2 by measuring how many rules of the original ANTLR grammar the inputs that Nautilus generates from the translated grammar reach. A rule that no input reaches marks a part of the language that a fuzzer with the translated grammar does not test. The test measures whether Nautilus can reach the rules, not how fast it reaches them, so it generates inputs from the grammar but runs no fuzzing loop with mutations and feedback.
+
+\paragraph{Setup}
+For every unit, the test translates the grammar with Babel and generates inputs from the translated grammar with the same Nautilus generator as the completeness test. It then parses each input with the tool antlr-parse from Section~\ref{section:antlr} and ANTLR~4.13.2, starting at the start rule of the unit, and reads from the trace of antlr-parse which rules the parser entered. A parser rule counts as reached if the parser entered it for at least one input, and a lexer rule counts as reached if the parser consumed at least one of its tokens. The \emph{rule coverage} of a unit is the share of its rules that the inputs reach. Fragments and skipped or hidden lexer rules do not count, since the parser never receives them as tokens. Inputs with syntax errors count as well, so the coverage shows which rules the inputs reach, not whether the inputs are valid.
+
+Since antlr-parse starts a new Java virtual machine for every input, parsing takes most of the run time of the test. The test therefore generates 100,000 inputs per unit, each with a size budget of 10,000 nodes, keeps the 1,000 inputs with the deepest derivation trees, and parses only these, since a deeper tree passes through more nested rules. Identical inputs are parsed only once. If antlr-parse takes longer than five seconds for one input, the test stops it and keeps the rules traced up to that point. A unit has no measurement if it takes longer than three hours in total, or if antlr-parse prints no trace for any of its inputs, which happens when ANTLR cannot run the grammar without code for a specific target, such as a base class of the parser. The test ran once for the separator mode \texttt{auto} and once for \texttt{skipped}, and the results are stored in \texttt{test-results/\allowbreak{}antlr-1000-seeds-}\textit{mode}\texttt{-v3.json} of the Babel repository.
+% TODO: hardware of the run; each mode ran once, so the generator's randomness is not covered (state as limitation).
+% TODO: decide whether to run space and none on the 502-unit corpus (antlr-1000-seeds-forced-space.json uses the old 472-unit corpus).
+
+\paragraph{Results}
+Figure~\ref{fig:antlr-cov} shows the rule coverage in the mode \texttt{auto} for the 463 of 502 units with a measurement.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{AntlrCoverageAuto1000New.png}
+    \caption{Rule coverage per grammar unit in the separator mode \texttt{auto}.}
+    \label{fig:antlr-cov}
+\end{figure}
+The median coverage is 97.6\%, 339 units (73.2\%) reach at least 90\%, and 185 reach full coverage. The mean of 89.9\% lies below the median, since 21 units remain below 50\%. Of the 39 units without a measurement, 24 exceeded the time limit of three hours, and for 15 antlr-parse printed no trace. Even if all of them count as 0\% coverage, 339 of 502 units (67.5\%) reach at least 90\%, and the median is 96.8\%. Coverage decreases for grammars with many rules: for the 28 measured units with more than 500 rules, the median is 80.7\%. These units contain most of the rules of the corpus, so the coverage over the rules of all measured units together is 76.7\%. The start rule has a smaller effect: units whose start rule comes from the \texttt{desc.xml} reach a median of 100\%, and units whose start rule comes from the heuristic reach 97.1\%.
+% Source: test-results/antlr-1000-seeds-auto-v3.json (desc.xml: 74 measured units, heuristic: 389)
+
+In the mode \texttt{skipped}, the test measured 483 units, since only five exceeded the time limit and for 14 antlr-parse printed no trace. Figure~\ref{fig:antlr-cov-skipped} shows the coverage of these units.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{AntlrCoverageSkipped1000New.png}
+    \caption{Rule coverage per grammar unit in the separator mode \texttt{skipped}.}
+    \label{fig:antlr-cov-skipped}
+\end{figure}
+The coverage is lower than in \texttt{auto}: the median is 93.1\%, the mean 82.4\%, 272 units (56.3\%) reach at least 90\%, 165 reach full coverage, and 58 remain below 50\%. The difference is largest for the 28 units with more than 500 rules, whose median drops to 34.2\%, and the coverage over all rules drops to 55.1\%. Of the 460 units with a measurement in both modes, 178 reach a higher coverage in \texttt{auto}, 22 in \texttt{skipped}, and 260 the same coverage in both. For RQ2, the inputs that Nautilus generates from the translated grammars thus reach at least 90\% of the rules of the original grammar for 339 of the 502 units in the default mode \texttt{auto}.
+% Source: test-results/antlr-1000-seeds-skipped-v3.json

@@ -1,0 +1,117 @@
+\begin{thebibliography}{18}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[ant({\natexlab{a}})]{antlr-gram-v4}
+Antlr4 grammar.
+\newblock GitHub Repository, {\natexlab{a}}.
+\newblock URL \url{https://github.com/antlr/grammars-v4/tree/master/antlr/antlr4}.
+
+\bibitem[ant({\natexlab{b}})]{antlr-lex-rules}
+Antlr lexer rules.
+\newblock GitHub repository, {\natexlab{b}}.
+\newblock URL \url{https://github.com/antlr/antlr4/blob/dev/doc/lexer-rules.md}.
+
+\bibitem[gra()]{grammarinator-github}
+Grammarinator.
+\newblock GitHub repository.
+\newblock URL \url{https://github.com/renatahodovan/grammarinator}.
+\newblock Accessed: 2026-11-17.
+
+\bibitem[lib()]{libafl-github}
+{LibAFL}.
+\newblock GitHub repository.
+\newblock URL \url{https://github.com/aflplusplus/libafl}.
+\newblock Accessed: 2026-11-17.
+
+\bibitem[nau()]{nautilus-github}
+Nautilus.
+\newblock GitHub repository.
+\newblock URL \url{https://github.com/nautilus-fuzz/nautilus}.
+\newblock Accessed: 2026-11-17.
+
+\bibitem[sql()]{sqlite}
+Sqlite.
+\newblock Website.
+\newblock URL \url{https://www.sqlite.org/}.
+
+\bibitem[antlr-website()]{antlr-website}
+antlr-website.
+\newblock {ANTLR} (another tool for language recognition).
+\newblock Website, 2026.
+\newblock URL \url{https://www.antlr.org/}.
+\newblock Accessed: 2026-11-17.
+
+\bibitem[Aschermann et~al.(2019)Aschermann, Frassetto, Holz, Jauernig, Sadeghi, and Teuchert]{aschermann19-nautilus}
+Cornelius Aschermann, Tommaso Frassetto, Thorsten Holz, Patrick Jauernig, Ahmad-Reza Sadeghi, and Daniel Teuchert.
+\newblock {NAUTILUS}: Fishing for deep bugs with grammars.
+\newblock In \emph{Proc. Network and Distributed System Security Symp. (NDSS)}. Internet Society, 2019.
+\newblock URL \url{https://www.ndss-symposium.org/ndss-paper/nautilus-fishing-for-deep-bugs-with-grammars/}.
+
+\bibitem[Fioraldi et~al.(2022)Fioraldi, Maier, Zhang, and Balzarotti]{fioraldi22-libafl}
+Andrea Fioraldi, Dominik~Christian Maier, Dongjia Zhang, and Davide Balzarotti.
+\newblock {LibAFL}: A framework to build modular and reusable fuzzers.
+\newblock In \emph{Proc. ACM SIGSAC Conf. Computer and Communications Security (CCS)}. ACM, 2022.
+\newblock URL \url{https://www.s3.eurecom.fr/docs/ccs22_fioraldi.pdf}.
+
+\bibitem[grammars-v4()]{grammars-v4}
+grammars-v4.
+\newblock grammars-v4: Grammars written for {ANTLR} v4.
+\newblock GitHub repository, 2026.
+\newblock URL \url{https://github.com/antlr/grammars-v4}.
+\newblock Accessed: 2026-11-17.
+
+\bibitem[Hodov{\'a}n and Kiss(2025)]{hodovan25-grammarinator-libfuzzer}
+Ren{\'a}ta Hodov{\'a}n and {\'A}kos Kiss.
+\newblock Grammarinator meets {LibFuzzer}: A structure-aware in-process approach.
+\newblock In \emph{Proc. 20th Int. Conf. Software Technologies (ICSOFT)}, pages 178--189. SCITEPRESS, 2025.
+\newblock \doi{10.5220/0013571500003964}.
+
+\bibitem[Hodov{\'a}n and Kiss(2026)]{hodovan26-grammarinator-aflpp}
+Ren{\'a}ta Hodov{\'a}n and {\'A}kos Kiss.
+\newblock Grammar-aware coverage-guided fuzzing with grammarinator and {AFL++}.
+\newblock In \emph{Proc. IEEE Int. Conf. Software Analysis, Evolution and Reengineering -- Companion (SANER-C)}, pages 365--372. IEEE, 2026.
+\newblock \doi{10.1109/SANER-C67878.2026.00055}.
+
+\bibitem[Hodov{\'a}n et~al.(2018)Hodov{\'a}n, Kiss, and Gyim{\'o}thy]{hodovan18-grammarinator}
+Ren{\'a}ta Hodov{\'a}n, {\'A}kos Kiss, and Tibor Gyim{\'o}thy.
+\newblock Grammarinator: A grammar-based open source fuzzer.
+\newblock In \emph{Proc. 9th ACM SIGSOFT Int. Workshop on Automating TEST Case Design, Selection, and Evaluation (A-TEST)}, pages 45--48. ACM, 2018.
+\newblock \doi{10.1145/3278186.3278193}.
+
+\bibitem[Lattner and Adve(2004)]{lattner04-llvm}
+Chris Lattner and Vikram Adve.
+\newblock {LLVM}: A compilation framework for lifelong program analysis \& transformation.
+\newblock In \emph{Proc. Int. Symp. Code Generation and Optimization (CGO)}. IEEE, 2004.
+\newblock URL \url{https://llvm.org/pubs/2004-01-30-CGO-LLVM.pdf}.
+
+\bibitem[Parr et~al.(2014)Parr, Harwell, and Fisher]{all-parsing}
+Terence Parr, Sam Harwell, and Kathleen Fisher.
+\newblock Adaptive {LL(*)} parsing: The power of dynamic analysis.
+\newblock In \emph{Proc. ACM International Conference on Object Oriented Programming Systems Languages \& Applications (OOPSLA)}, pages 579--598. ACM, 2014.
+\newblock \doi{10.1145/2660193.2660202}.
+
+\bibitem[Srivastava and Payer(2021)]{srivastava21-gramatron}
+Prashast Srivastava and Mathias Payer.
+\newblock Gramatron: Effective grammar-aware fuzzing.
+\newblock In \emph{Proc. 30th ACM SIGSOFT Int. Symposium on Software Testing and Analysis (ISSTA)}. ACM, 2021.
+\newblock \doi{10.1145/3460319.3464814}.
+
+\bibitem[Steuer(2026)]{babel-github}
+Julian Steuer.
+\newblock Babel.
+\newblock GitHub Repository, 2026.
+\newblock URL \url{https://github.com/julySteuer/babel}.
+
+\bibitem[{The Unicode Consortium}(2026)]{unicode18}
+{The Unicode Consortium}.
+\newblock \emph{The Unicode Standard, Version 18.0.0}.
+\newblock The Unicode Consortium, South San Francisco, 2026.
+\newblock ISBN 978-1-936213-36-8.
+\newblock URL \url{https://www.unicode.org/versions/Unicode18.0.0/}.
+\newblock Accessed: 2026-12-17.
+
+\end{thebibliography}

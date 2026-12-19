@@ -8,7 +8,21 @@
 
 \usepackage[T1]{fontenc}
 \usepackage{listings}
-\lstset{upquote=true,basicstyle=\fontencoding{T1}\selectfont}
+\lstset{upquote=true,basicstyle=\ttfamily}
+
+% Centred code listing. Usage: \begin{codeblock}[listing options]{caption}{label}
+% The listing is set in an \hbox, so it is only as wide as its longest line.
+% Code and caption sit in one minipage, so they are never split across pages:
+% if the block does not fit on the current page, it moves to the next one.
+\makeatletter
+\lstnewenvironment{codeblock}[3][]%
+  {\def\codeblock@caption{#2}\def\codeblock@label{#3}%
+   \endgraf\addvspace{\medskipamount}\noindent
+   \minipage{\linewidth}\centering\leavevmode\hbox\bgroup\lstset{#1}}%
+  {\egroup\endgraf
+   \captionof{lstlisting}{\codeblock@caption}\label{\codeblock@label}%
+   \endminipage\endgraf\addvspace{\medskipamount}\global\@endpetrue}
+\makeatother
 
 \usepackage{graphicx}
 \graphicspath{{images/}}
@@ -118,7 +132,7 @@
 \chapter*{Acknowledgments}
 \chapter*{Abstract}
 Structure-aware fuzzers like Nautilus use their own grammar formats. These formats are often poorly supported, because they are useless outside of one specific fuzzer. Other formats are much better supported. One example is ANTLR. It has a large community and many well-maintained grammars in repositories like grammars-v4. It would be useful to use these grammars in tools with less common formats like Nautilus. This thesis presents Babel, a unified grammar translator for context-free fuzzing grammars. Babel translates ANTLR grammars to Nautilus in bulk. This way, Nautilus can benefit from the existing ANTLR grammars. Babel is also modular. Users can add their own adapters to translate to and from other grammar formats.
-To evaluate the feasibility and performance of Babel, I tested it on 472 grammar units from the grammars-v4 repository. The evaluation checks the accuracy of the translation, how many grammars can be translated, and the performance of the generated Nautilus grammars compared to an ANTLR-native fuzzer.
+To evaluate the feasibility and performance of Babel, I tested it on 502 grammar units from the grammars-v4 repository. The evaluation checks the accuracy of the translation, how many grammars can be translated, and the performance of the generated Nautilus grammars compared to an ANTLR-native fuzzer.
 \tableofcontents
 
 \cleardoublepage
@@ -128,23 +142,43 @@ To evaluate the feasibility and performance of Babel, I tested it on 472 grammar
 % ---------------------------------------------- %
 \chapter{Introduction}
 \label{chapter:introduction}
-Fuzzing is a software testing technique that runs a program with a very large number of generated inputs to find crashes and vulnerabilities. Many programs expect highly structured input, such as a programming language or a file format. Fuzzers that change inputs at random usually break this structure, so the program rejects most inputs early. Grammar-based fuzzing, also called structure-aware fuzzing, solves this problem. Instead of changing bytes at random, these fuzzers generate inputs from a grammar that describes the structure. This increases the share of usable inputs and thus improves performance.
 
-One well-known grammar fuzzer is Nautilus~\cite{aschermann19-nautilus}. It is a coverage-guided fuzzer that generates and mutates inputs based on a grammar. Like most grammar fuzzers, it defines grammars in its own format. This format is only used by Nautilus itself, so few ready-made grammars exist for it.
+\section{Motivation}
+\label{section:motivation}
 
-In contrast, grammar formats from other fields are much better supported. A well-known example is ANTLR~\cite{antlr-website}, which is widely used for language recognition. It has a large community and many curated and maintained grammars in repositories like grammars-v4~\cite{grammars-v4}. Grammar formats that are used by only one or a few fuzzers get far less support, so they cannot benefit from this ecosystem.
+Fuzzing is an automated testing technique that executes a program with many generated or mutated inputs and monitors it for crashes and other unwanted behavior. Programs that expect structured input, such as compilers, interpreters and database engines, are hard to fuzz, since they check the syntax of every input before they process it and reject invalid inputs early. A fuzzer that mutates bytes at random therefore mostly produces syntactically invalid inputs, which only then test early stages in processing like the parsing stage and rarely reach the code behind it, such as semantic analysis or query execution. For a coverage-guided fuzzer, this also means that coverage stops growing, because rejected inputs hardly ever reach new code.
+% TODO: cite a source for early rejection limiting fuzzing (e.g. the Nautilus or Grammarinator paper)
 
-As a result, a fuzzing campaign usually cannot reuse existing grammars. Instead, it has to write and test new grammars in the format of its fuzzer. To solve this problem, this thesis introduces Babel, a grammar translation framework for fuzzing. It also creates adapters needed for the translation from ANTLR grammar to Nautilus grammar as well as a performance evaluation of babel and between nautilus, with grammar generated by babel, and grammarinator, a ANTLR native fuzzer. It lets fuzzers with their own grammar formats use the well-supported grammars of common formats. \\
+Grammar-based fuzzers, also called structure-aware fuzzers, solve this problem by generating and mutating inputs based on a grammar of the input language. Since these inputs follow the grammar, the target accepts more of them, and the fuzzer can test the program logic behind the parser. Nautilus~\cite{aschermann19-nautilus} combines this approach with coverage feedback: it stores every input as a derivation tree, mutates these trees, and keeps the inputs that reach new code. In the evaluation by \citet{aschermann19-nautilus}, Nautilus reached more code coverage than AFL and IFuzzer.
 
-\section{Research Questions}
-\label{section:research-questions}
-This thesis evaluates Babel as a tool, using the translation from ANTLR to Nautilus as an example. The evaluation answers three questions:
+A grammar-based fuzzer, however, can only be as good as its grammars. Writing a grammar for a language such as SQL takes a lot of work, and the grammar has to be tested and kept up to date as the language changes. Most grammar fuzzers, including Nautilus, read grammars in their own format. For Nautilus, this is a Python file of rule definitions that no other tool reads. As a result, few grammars exist for Nautilus.
+
+\section{Problem Statement}
+\label{section:problem-statement}
+
+The grammar format of the parser generator ANTLR~\cite{antlr-website}, in contrast, is used far beyond fuzzing. Developers generate parsers with ANTLR for programming languages, query languages, and data formats, and its community maintains the grammars-v4 repository~\cite{grammars-v4}, which states that it contains around 355 grammars. Each grammar comes with example inputs, so fuzzers could use the collection as a source of grammars.
+
+Only a few coverage-guided fuzzers can read this collection. Grammarinator~\cite{hodovan18-grammarinator} reads ANTLR grammars natively and now also supports coverage-guided fuzzing through LibFuzzer and AFL++~\cite{hodovan25-grammarinator-libfuzzer, hodovan26-grammarinator-aflpp}. Other fuzzers, such as Nautilus and Gramatron~\cite{srivastava21-gramatron}, define their own formats. The original version of Nautilus included a converter for ANTLR grammars, but the current version, which is built on LibAFL~\cite{fioraldi22-libafl}, no longer supports them.
+% TODO: verify and cite the source for the discontinued converter (the proposal cited Hodovan et al. 2025)
+To use an ANTLR grammar with these fuzzers, developers therefore have to rewrite it by hand, which is error prone and leaves two versions of the same grammar to maintain. Without equivalent grammars, it is also hard to compare fuzzers that use different grammar formats.
+
+This thesis addresses this gap with Babel, a grammar translation framework for fuzzing. Similar to compiler infrastructures such as LLVM~\cite{lattner04-llvm}, Babel first translates a grammar from a source format into a format-independent intermediate representation (IR) and then from the IR into a target format. We implement the translation from ANTLR to Nautilus as the first translation. It is not clear whether such a translation pays off: ANTLR grammars contain constructs that Nautilus cannot express directly, and a fuzzer that reads ANTLR natively might perform better than Nautilus even with an equivalent grammar. We therefore evaluate Babel with three research questions:
 
 \begin{description}
-    \item[RQ1: Grammar Completness] Can babel effectivly transform a representative amount of ANTLR grammars to Nautilus ?
-    \item[RQ2: Grammar Performance] Can the translated Nautilus grammar represent the original ANTLR grammar ? 
-    \item[RQ3: Compairson with ANTLR native fuzzer] How does the performance of the translated Nautilus grammar compare to a ANTLR native fuzzer ?
+    \item[RQ1: Completeness.] How many of the ANTLR grammars in grammars-v4 can Babel translate into Nautilus grammars that Nautilus accepts?
+    \item[RQ2: Rule Coverage.] Do the inputs that Nautilus generates from a translated grammar reach the rules of the original ANTLR grammar?
+    \item[RQ3: Fuzzing Performance.] How does Nautilus with a translated grammar compare to Grammarinator with the original ANTLR grammar when both fuzz the same program?
 \end{description}
+
+\section{Contributions and Outline}
+\label{section:contributions}
+
+This thesis makes the following contributions:
+\begin{itemize}
+    \item \textbf{A grammar translation framework.} We design Babel, whose encoders translate source formats into an IR based on EBNF and whose decoders translate this IR into target formats. A new format therefore needs only one new encoder or decoder.
+    \item \textbf{A translation from ANTLR to Nautilus.} We implement an ANTLR encoder and a Nautilus decoder that handle ANTLR-specific constructs, such as wildcards, negations, and whitespace that the lexer skips.
+    \item \textbf{An evaluation on grammars-v4.} We translate all 502 grammar units of grammars-v4, measure which rules of the original grammars the generated inputs reach, and compare Nautilus with Grammarinator on the database engine SQLite~\cite{sqlite} over 48~hours.
+\end{itemize}
 
 % ---------------------------------------------- %
 \chapter{Background}
@@ -152,32 +186,21 @@ This thesis evaluates Babel as a tool, using the translation from ANTLR to Nauti
 
 \section{Context Free Grammars}
 \label{section:cfg}
-A grammar describes which strings belong to a language. Context free grammars (CFGs) are the type of grammar most often used to describe the syntax of highly structured data, such as programming languages and file formats. Most grammar formats for fuzzing, including those of ANTLR and Nautilus, are based on context free grammars.
+Type 2 grammars in the Chomsky Hirarchy are the first level of grammars which can express nesting, for example matching opening and closing parentheses to any depth. Such grammars are also called Context free grammars. These Context free grammars are often used to describe the syntax of highly structured data like programming languages and file formats. Due to this property software like ANTLR~\cite{antlr-website} and Nautilus~\cite{aschermann19-nautilus} consume and work on a context free grammar. 
+although some properties of real languages are not context-free, for example that a variable must be declared before it is used. Grammar formats therefore may add extra features on top of pure CFGs.
 
-In the Chomsky hierarchy, CFGs are type~2 grammars. They are the first level that can express nesting, for example matching opening and closing parentheses to any depth. Regular grammars (type~3), such as regular expressions, cannot do this.
+Formally, a context free grammar is a tuple $G = (N, \Sigma, P, S)$ with $N$ being a finite set of \emph{non-terminals}, symbols which are replaced by other \emph{non-terminals} or \emph{terminals}. $\sigma$ describes a set of \emph{terminals} and are the symbols appearing in the final string. these symbols are grouped into productions $P$, a finite set of rules of the form $A \rightarrow \alpha$. Here $A \in N$, and $\alpha$ is a sequence of terminals and non-terminals. to denote the beginning of a grammar $S$ is used to signify the start symbol.
 
-Formally, a context free grammar is a tuple $G = (N, \Sigma, P, S)$ with:
-\begin{itemize}
-    \item $N$, a finite set of \emph{non-terminals}. These symbols are replaced by other symbols.
-    \item $\Sigma$, a finite set of \emph{terminals}. These symbols appear in the final string and are not replaced.
-    \item $P$, a finite set of \emph{rules} (also called productions) of the form $A \rightarrow \alpha$. Here $A \in N$, and $\alpha$ is a sequence of terminals and non-terminals.
-    \item $S \in N$, the \emph{start symbol}.
-\end{itemize}
-
-A string is generated by starting with $S$ and repeatedly replacing a non-terminal with the right hand side of one of its rules, until only terminals remain. This sequence of steps is called a \emph{derivation}. Its structure can be written as a \emph{derivation tree} (or parse tree). As an example, the grammar
-\begin{align*}
+\begin{align} \label{eq:cfg}
     S &\rightarrow \texttt{(}\, S \,\texttt{)} \mid S\,S \mid \varepsilon
-\end{align*}
-generates all strings of balanced parentheses, such as \texttt{(()())}. The rule for $S$ uses $S$ on its right side. This recursion is what allows arbitrary nesting.
+\end{align}
 
-A CFG can be \emph{ambiguous}: some strings have more than one derivation tree. The grammar above is an example, since \texttt{()()()} can be derived in several ways.
+A string for the CFG described in \ref{eq:cfg} is generated by starting with $S$ and repeatedly replacing a non-terminal with the right hand side of one of its rules, until only terminals remain. This sequence of steps is called a \emph{derivation}. Its structure can be written as a \emph{derivation tree} (or parse tree). These derivations can be \emph{ambiguous} and may have more than one possible derivation tree like \texttt{()()()} using the grammar from \ref{eq:cfg}.
 
-CFGs have limits. Some properties of real languages are not context-free, for example that a variable must be declared before it is used. Grammar formats therefore often add extra features on top of pure CFGs. Section~\ref{section:ebnf} describes common notations, and Chapter~\ref{chapter:babel} discusses which features cannot be translated.
-\newline \\
-\label{section:ebnf}
-A way to express context free grammars as textare the Backus-Naur Form (BNF) and the Extended Backus-Naur Form (EBNF). They are widely used to describe the syntax of file formats and programming languages. Many grammar formats, including the one of ANTLR, are based on them.
+A way to express context free grammars as text are the Backus-Naur Form (BNF) and the Extended Backus-Naur Form (EBNF). They are widely used to describe the syntax of file formats and programming languages. Many grammar formats, including the one of ANTLR, are based on them.
 
 \subsection{BNF}
+\label{subsection:bnf}
 A BNF grammar consists of rules of the form \verb|<Name> ::= ...|. The concepts are the same as in Section~\ref{section:cfg}:
 \begin{itemize}
     \item Non-terminals are written in angle brackets, for example \verb|<Number>|.
@@ -185,15 +208,14 @@ A BNF grammar consists of rules of the form \verb|<Name> ::= ...|. The concepts 
     \item The symbol \verb#|# separates alternatives, which are different right-hand sides for the same non-terminal.
 \end{itemize}
 
-Listing~\ref{lst:bnf} shows a small grammar for numbers that are added and subtracted.
-
-\begin{lstlisting}[caption={A grammar for addition and subtraction of numbers in BNF.}, label={lst:bnf}, basicstyle=\small\ttfamily, numbers=none, aboveskip=8pt, belowskip=4pt]
+\begin{codeblock}[basicstyle=\small\ttfamily, numbers=none, aboveskip=8pt, belowskip=4pt]{A grammar for addition and subtraction of numbers in BNF.}{lst:bnf}
 <Expr>   ::= <Number> "+" <Expr> | <Number> "-" <Expr> | <Number>
 <Number> ::= <Digit> <Number> | <Digit>
 <Digit>  ::= "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
-\end{lstlisting}
+\end{codeblock}
 
 \subsection{EBNF}
+\label{section:ebnf}
 EBNF has the same structure as BNF, but adds shorthand notations. These make grammars shorter and easier to read. EBNF has the same expressive power as BNF: every EBNF grammar can be rewritten as a BNF grammar. EBNF is standardized in ISO/IEC~14977, but many slightly different dialects are in use. The most important additions are:
 \begin{itemize}
     \item \textbf{Optional elements} in square brackets, for example \verb|[ B ]|.
@@ -201,13 +223,11 @@ EBNF has the same structure as BNF, but adds shorthand notations. These make gra
     \item \textbf{Grouping} in round brackets, for example \verb#( B | C )#. This is a choice inside a rule, which BNF can only express with a helper rule.
 \end{itemize}
 
-Listing~\ref{lst:ebnf} shows the grammar from Listing~\ref{lst:bnf} in EBNF. It needs fewer rules, and the repetition and the choice between \verb|"+"| and \verb|"-"| are directly visible.
-
-\begin{lstlisting}[caption={The grammar from Listing~\ref{lst:bnf} in EBNF.}, label={lst:ebnf}, basicstyle=\small\ttfamily, numbers=none, aboveskip=8pt, belowskip=4pt]
+\begin{codeblock}[basicstyle=\small\ttfamily, numbers=none, aboveskip=8pt, belowskip=4pt]{The grammar from Listing~\ref{lst:bnf} in EBNF. It needs fewer rules, and the repetition and the choice between "+" and "-" are directly visible.}{lst:ebnf}
 Expr   = Number, { ( "+" | "-" ), Number } ;
 Number = Digit, { Digit } ;
 Digit  = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
-\end{lstlisting}
+\end{codeblock}
 
 \subsection{Converting EBNF to BNF}
 Because both notations are equally expressive, each EBNF shorthand can be rewritten with plain BNF rules. Table~\ref{tab:ebnf-to-bnf} shows how. Repetition and grouping need recursion or helper rules, which is why EBNF is the more compact and readable form. Converting in the opposite direction, from BNF to EBNF, would require recognizing such patterns in the rules first.
@@ -236,20 +256,18 @@ Because both notations are equally expressive, each EBNF shorthand can be rewrit
 
 \section{ANTLR}
 \label{section:antlr}
-ANTLR~\cite{antlr-website} (ANother Tool for Language Recognition) is a parser generator. Users describe a language in a grammar file, which ends in \texttt{.g4}. ANTLR then generates a lexer and a parser for this language in a target programming language, such as Java or Python. The grammar format is similar to EBNF (Section~\ref{section:ebnf}), but uses \texttt{*}, \texttt{+}, and \texttt{?} for repetition and optional elements.
-
-Figure~\ref{fig:antlr} shows how the generated components work together. The lexer splits the input text into \emph{tokens}, such as numbers, operators, and keywords. The parser reads this token stream and builds a parse tree. ANTLR can also generate \emph{visitors} and \emph{listeners}, which are helpers for traversing the parse tree.
+Section~\ref{section:cfg} introduced grammars as a way to define the syntax of a language. ANTLR~\cite{antlr-website} (ANother Tool for Language Recognition) is a \emph{parser generator}, with its own grammar format. From a grammar file with the extension \texttt{.g4}, ANTLR generates a program that reads text and checks whether the text follows the grammar. It can generate this program in several target languages, such as Java or Python. This thesis uses ANTLR~4, the current version. Because ANTLR is used to build parsers for real languages, many grammars for it exist. The grammars-v4 repository~\cite{grammars-v4} contains about 355 grammars for programming languages, query languages, and data formats. This collection is the reason why Babel uses ANTLR as its source format.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=1.0\textwidth]{LexerParser.png}
-    \caption{The basic architecture of ANTLR.}
+    \caption{The components that ANTLR generates from a grammar.}
     \label{fig:antlr}
 \end{figure}
 
-Listing~\ref{lst:antlr-ex} shows an example grammar from the ANTLR website.
+Figure~\ref{fig:antlr} shows the generated components. The \emph{lexer} reads the input text and groups its characters into \emph{tokens}, such as numbers, operators, and keywords. The \emph{parser} consumes this token stream and checks whether the order of the tokens follows the grammar. If it does, the parser builds a \emph{parse tree}, which records the rule that matched each part of the input. Applications such as compilers then process this tree, for example with the \emph{visitors} and \emph{listeners} that ANTLR also generates.
 
-\begin{lstlisting}[caption={Example ANTLR grammar from the ANTLR website~\cite{antlr-website}.}, label={lst:antlr-ex}]
+\begin{codeblock}{A grammar for arithmetic expressions, taken from the ANTLR website~\cite{antlr-website}.}{lst:antlr-ex}
 grammar Expr;
 prog:   (expr NEWLINE)* ;
 expr:   expr ('*'|'/') expr
@@ -259,38 +277,51 @@ expr:   expr ('*'|'/') expr
     ;
 NEWLINE : [\r\n]+ ;
 INT     : [0-9]+ ;
-\end{lstlisting}
+\end{codeblock}
 
-% TODO: Mention mixed and pure grammars (split into a lexer file and a parser file vs everything in one file)
-% TODO: Maybe also explain tokens, lexers, and parsers in more detail
+Listing~\ref{lst:antlr-ex} defines a language of arithmetic expressions, one per line. An ANTLR grammar consists of \emph{parser rules} and \emph{lexer rules}, which are told apart by the first letter of their name. Parser rule names start with a lowercase letter, such as \texttt{prog} and \texttt{expr} in lines~2--7. Lexer rule names start with an uppercase letter, such as \texttt{NEWLINE} and \texttt{INT} in lines~8--9. The right-hand sides use the EBNF notation from Section~\ref{section:ebnf}, with \texttt{|} for alternatives, \texttt{*} and \texttt{+} for repetition, and \texttt{?} for optional elements.
 
-An ANTLR grammar consists of rules, which can be either lexer rules or parser rules. As mentioned above, they are close to EBNF. This allows authors to define grammars more easily and concisely. The two kinds of rules are distinguished by their first letter: lexer rule names start with an uppercase letter, and parser rule names start with a lowercase letter.
+A grammar can be written in one file or split into two. A \emph{combined grammar}, such as Listing~\ref{lst:antlr-ex}, starts with the keyword \texttt{grammar} and contains both kinds of rules. A split grammar consists of a \emph{lexer grammar} that contains the lexer rules and a \emph{parser grammar} that contains the parser rules and refers to the lexer grammar for its tokens. A grammar can also \texttt{import} rules from other files. A translator must therefore read all files of a grammar together.
 
 \subsection{Lexer Rules}
-Lexer rules describe how the input text is split into tokens. The grammar in Listing~\ref{lst:antlr-ex} defines two lexer rules at the bottom, \texttt{NEWLINE} and \texttt{INT}. Lexer rules can also contain \emph{actions} and \emph{commands}, which change how the lexer behaves.
+\label{subsection:antlr-lexer}
+Lexer rules define the tokens. At each position in the input, the lexer selects the lexer rule that matches the longest text. If two rules match the same text, the rule that is defined first wins. With Listing~\ref{lst:antlr-ex}, the input \texttt{12+3} yields the tokens \texttt{INT}, \texttt{'+'}, and \texttt{INT}. The token \texttt{'+'} has no lexer rule: when a parser rule uses a literal (line~4) that no lexer rule defines, ANTLR creates an \emph{implicit} token for it.
+
+A lexer rule marked with \texttt{fragment} does not produce a token. Other lexer rules use it as a building block. For example, \verb|fragment DIGIT : [0-9] ;| can be part of a rule for numbers.
 
 \paragraph{Actions.}
-Actions allow the author of the grammar to add code in the target programming language. This code runs after a lexer rule has matched, directly before the token is created. It can change the state of the lexer. In Listing~\ref{lst:lex-actions}, the type of the token is changed to \texttt{Identifier} after \texttt{enum} has matched, if \texttt{enumIsKeyword} is false.
-
-\begin{lstlisting}[label={lst:lex-actions}, caption={Example of a lexer action, based on~\cite{antlr-lex-rules}.}]
+Actions add code in the target language to a lexer rule. This code runs after the rule has matched, directly before the token is created. It can read and change the \emph{state} of the lexer, that is, the information that the lexer keeps from one token to the next. This includes variables that the grammar defines, the current lexer mode, and the type of the token that is being created.
+\begin{codeblock}{A lexer action, based on~\cite{antlr-lex-rules}.}{lst:lex-actions}
 ENUM : 'enum' {if (!enumIsKeyword) setType(Identifier);} ;
-\end{lstlisting}
+\end{codeblock}
+In Listing~\ref{lst:lex-actions}, the variable \texttt{enumIsKeyword} is part of this state. If it is false, the action changes the type of the matched token from \texttt{ENUM} to \texttt{Identifier}. The same input \texttt{enum} therefore yields a keyword in one program and an identifier in another. A related construct is the \emph{semantic predicate} \verb|{...}?|, a condition in the target language that turns an alternative on or off during parsing. Predicates can appear in lexer rules and in parser rules.
 
 \paragraph{Commands.}
-Lexer commands are similar to actions, because they also change the behavior of the lexer. However, actions contain code that is specific to the target programming language, as in Listing~\ref{lst:lex-actions}. Commands are independent of the target language. This makes grammars easier to port, but commands cannot execute arbitrary code. Listing~\ref{lst:lex-commands} shows the structure of a command. A rule can have more than one command, separated by commas.
+Commands also change the behavior of the lexer, but they do not depend on the target language. This makes grammars easier to port, but commands cannot run arbitrary code. A command follows the rule after an arrow \verb|->|, as Listing~\ref{lst:lex-commands} shows.
+\begin{codeblock}{Two lexer commands, based on~\cite{antlr-lex-rules}.}{lst:lex-commands}
+WS           : [ \t\r\n]+ -> skip ;
+LINE_COMMENT : '//' ~[\r\n]* -> channel(HIDDEN) ;
+\end{codeblock}
+The \texttt{skip} command in line~1 discards the matched text, so the lexer creates no token and the parser never sees the text. The \texttt{channel(HIDDEN)} command in line~2 creates the token but puts it on a separate channel that the parser ignores. Other tools can still read it, for example to keep comments. Grammars use both commands for whitespace and comments. As a result, parser rules do not mention whitespace. Section~\ref{section:babel-encoder} describes how Babel restores it.
 
-\begin{lstlisting}[label={lst:lex-commands}, caption={Structure of a lexer command, based on~\cite{antlr-lex-rules}.}]
-TokenName : <alternative> -> command-name (<identifier or integer>)
-\end{lstlisting}
-
-The most important command for this thesis is \texttt{skip}. It discards the matched text, so no token is created and the parser never sees it. Grammars often use it for whitespace and comments.
+The commands \texttt{pushMode} and \texttt{popMode} change the state of the lexer by switching between \emph{lexer modes}. A lexer mode is a group of lexer rules, and the lexer only uses the rules of the current mode.
+\begin{codeblock}{Lexer modes for text with tags.}{lst:lex-modes}
+TEXT  : ~[<]+ ;
+OPEN  : '<' -> pushMode(TAG) ;
+mode TAG;
+NAME  : [a-zA-Z]+ ;
+CLOSE : '>' -> popMode ;
+\end{codeblock}
+Listing~\ref{lst:lex-modes} lexes text with tags, as in HTML. In the default mode, \texttt{TEXT} (line~1) matches everything up to the next \texttt{<}. The rule \texttt{OPEN} (line~2) matches \texttt{<} and switches to the mode \texttt{TAG}, which contains the rules in lines~4--5. \texttt{CLOSE} switches back. For the input \texttt{hi<b>hi}, the lexer produces the tokens \texttt{TEXT}, \texttt{OPEN}, \texttt{NAME}, \texttt{CLOSE}, and \texttt{TEXT}. Without the mode switch, \texttt{TEXT} would match \texttt{b>hi} as one token. The same characters therefore become different tokens, depending on the mode the lexer is in.
 
 \subsection{Parser Rules}
-Parser rules describe the structure of the input. The parser uses them to build a parse tree from the token stream that the lexer produces. It matches the incoming tokens, one after another, against the tokens that the active rule expects. If a decision is ambiguous or has several possible alternatives, ANTLR uses the ALL(*) algorithm. It looks at the following tokens until the decision can be made.
+Parser rules define how tokens form larger structures. Parsing begins at a rule that the application selects, the \emph{start rule}, such as \texttt{prog} in Listing~\ref{lst:antlr-ex}. The parser reads the tokens from left to right. When the current rule has several alternatives, the parser must decide which alternative matches the next tokens. For example, if the next token is \texttt{'('}, only the alternative in line~6 of \texttt{expr} can match. Other decisions need more than one token. ANTLR makes these decisions with the \emph{Adaptive LL(*)} (ALL(*)) algorithm~\cite{all-parsing}, which looks ahead as many tokens as it needs. If several alternatives still match, it selects the one that is listed first. The order of alternatives therefore matters: multiplication in line~3 is listed before addition in line~4, so it binds more strongly. ANTLR~4 also accepts rules that start with a reference to themselves, such as \texttt{expr} in lines~3--4, which many other parser generators reject.
+
+The parse tree contains one node for each rule that the parser entered. The tool \emph{antlr-parse} from the ANTLR tools parses an input with a grammar without generating code first and prints the rules that the parser entered. Section~\ref{section:eval-performance} uses it to measure which rules the generated inputs reach.
 
 \subsection{Wildcards, Character Sets, and Negation}
 \label{subsection:antlr-sets}
-ANTLR grammars use three notations that have no direct counterpart in BNF or EBNF. They are short ways to match a whole group of characters or tokens at once. Table~\ref{tab:antlr-notations} gives an overview.
+ANTLR grammars use three notations that have no direct counterpart in BNF or EBNF. Each matches one element out of a group of characters or tokens. Table~\ref{tab:antlr-notations} gives an overview.
 
 \begin{table}[htbp]
     \centering
@@ -317,18 +348,15 @@ ANTLR grammars use three notations that have no direct counterpart in BNF or EBN
     \label{tab:antlr-notations}
 \end{table}
 
-All three notations can be expressed as a finite choice between single characters or tokens. A character set \verb|[a-c]| is the same as 'a' | 'b' | 'c'. A wildcard is a choice over all possible characters or tokens, and a negation is a choice over all of them except those in the set. Translating them therefore requires fixing the set of all characters, for example the ASCII range.
-
-\subsection{Versions and Ecosystem}
-ANTLR has been released in several generations. This thesis uses ANTLR~4, the latest generation and the one with the most support. ANTLR is one of the most widely used parser generators. For example, it is used in the search of Twitter \cite{antlr-website}. Because of this popularity, many ready-made ANTLR grammars and tools exist. The grammars-v4 repository~\cite{grammars-v4} on GitHub claims that it contains around 355 grammars. Another useful tool is \emph{antlr-parse}. It parses an input with a given grammar and outputs the rules that were visited.
+Each notation can be read as a finite choice. A wildcard is a choice over all characters in a lexer rule, or over all tokens in a parser rule. A character set \verb|[a-c]| is the choice \verb/'a' | 'b' | 'c'/. A negation \verb|~[a-c]| is a choice over all characters except those in the set. To translate wildcards and negations, a translator must therefore fix the set of all characters. Babel uses the ASCII range for this, as Section~\ref{subsection:babel-ascii} describes.
 
 \section{Intermediate Representations and Multi-Pass Translation}
 \label{section:ir-multipass}
-A compiler translates a program from one language into another. A \emph{transpiler} does this between two languages of a similar level of abstraction. Babel is a transpiler for grammar formats. Both compilers and transpilers are usually built as \emph{multi-pass} translators. They do not translate their input in a single step. Instead, they split the work into several passes. Each pass has one clear task and passes its result to the next one. Commom passes include
+Babel is a transpiler for grammar formats which means a program which translates one language into another. A \emph{transpiler} does this between two languages of a similar level of abstraction. Both compilers and transpilers are usually built as \emph{multi-pass} translators. They do not translate their input in a single step. Instead, they split the work into several passes. Each pass has one clear task and passes its result to the next one. Common passes include
 
 \begin{itemize}
     \item \textbf{Front end:} reads the input and converts it into an intermediate representation (IR).
-    \item \textbf{Middle end:} analyzes and transforms the IR, for example by simplifying or normalizing it. % Babel Currently does not do this 
+    \item \textbf{Middle end:} analyzes and transforms the IR, for example by simplifying, optimizing or normalizing it. % Babel Currently does not do this 
     \item \textbf{Back end:} converts the IR into the target format.
 \end{itemize}
 
@@ -336,7 +364,7 @@ The IR sits between the front end and the back end. It is a data structure that 
 
 This separation makes translators reusable. Without an IR, translating between $N$ formats needs up to $N \times (N-1)$ separate translators, one for every pair. With an IR, each format needs only one front end and one back end, so $2N$ components are enough. A new input format needs one new front end, and a new output format needs one new back end. Each new component works together with all existing ones.
 
-\subsection{Example: LLVM} 
+\paragraph{Example: LLVM} 
 LLVM~\cite{lattner04-llvm} is one of the best-known frameworks built around an IR. Front ends for languages such as C and C++ (Clang), Rust and Swift translate their input into the LLVM IR. Back ends then turn the IR into machine code for architectures such as x86, ARM, and WebAssembly. Any front end can be combined with any back end, so supporting a new language or a new architecture needs only one new component.
 
 The LLVM IR is a low-level, typed language. The optimization passes of LLVM work on this IR. They do not need to know the source language or the target architecture, so every language benefits from every optimization.
@@ -348,29 +376,39 @@ The LLVM IR is a low-level, typed language. The optimization passes of LLVM work
 % * There are many kinds of fuzzers. The most important ones for this paper are coverage guided fuzzers and the difference of coverage guided to "blind" generational fuzzers. Also mention mutational fuzzers 
 % * show image of the fuzz loop 
 % * Introduce popular fuzzers and introduce what a Fuzzer is (fuzzing toolboxes like LibAfl and out of the box fussers like AFL++)
-Fuzzing is a software testing technique. A fuzzer repeatedly runs a program with different inputs, which are mostly random or generated, and monitors its behavior. It looks for crashes, invalid states, and security vulnerabilities. Inputs that trigger such behavior are called \emph{interesting}. For meaningful results, fuzzing campaigns often run for days or weeks without interruption. During this time, they test millions of inputs.
+Fuzzing is a dynamic software testing technique. A fuzzer repeatedly runs a program with different inputs, which are mostly random or generated, and monitors its behavior. It looks for crashes, invalid states, and security vulnerabilities. Inputs that trigger such behavior are called \emph{interesting}. For meaningful results, fuzzing campaigns often run for days or weeks without interruption. During this time, they test millions of inputs.
 
 Fuzzers differ in how they work. Three questions are important for this thesis: whether the fuzzer uses feedback from the program, how it creates new inputs, and whether it knows the structure of the input.
 
-\begin{description}
-    \item[Blackbox and greybox fuzzing.] Blackbox fuzzers receive no feedback from the program. They only observe whether the program crashes. Greybox fuzzers instrument the program to measure code coverage, for example edge coverage. They keep inputs that reach new coverage, because these inputs explore more of the program. This is called \emph{coverage-guided} fuzzing.
-    \item[Generational and mutational fuzzing.] Generational fuzzers create each input from scratch. Mutational fuzzers change existing inputs, for example by flipping bytes. Mutational fuzzers are often coverage-guided, since the feedback tells them which inputs are worth mutating. However, they do not have to be.
-    \item[Grammar-based and structure-aware fuzzing.] Grammar-based fuzzers know the structure of the input from a grammar. They generate or mutate inputs so that they follow this grammar. A grammar-based fuzzer can be blackbox or greybox, and generational or mutational.
-\end{description}
+\paragraph{Blackbox and genertional fuzzing.} Blackbox fuzzers receive no feedback from the program. They only observe whether the program crashes. Greybox fuzzers instrument the program to measure code coverage, for example edge coverage. They keep inputs that reach new coverage, because these inputs explore more of the program. This is called \emph{coverage-guided} fuzzing.
+\paragraph{Genertional and mutational fuzzing.} Generational fuzzers create each input from scratch. Mutational fuzzers change existing inputs, for example by flipping bytes. Mutational fuzzers are often coverage-guided, since the feedback tells them which inputs are worth mutating. However, they do not have to be.
+\paragraph{Grammar-based and structure-aware fuzzing.} Grammar-based fuzzers know the structure of the input from a grammar. They generate or mutate inputs so that they follow this grammar. A grammar-based fuzzer can be blackbox or greybox, and generational or mutational.
 
 These properties can be combined. Nautilus~\cite{aschermann19-nautilus}, for example, is a grammar-based, mutational, and coverage-guided fuzzer. In the AFL++ version used in this thesis, Grammarinator~\cite{hodovan26-grammarinator-aflpp} is also grammar-based, mutational, and coverage-guided (Section~\ref{section:grammarinator}). The two fuzzers differ mainly in the grammar format they read.
 \subsection{Nautilus}
 \label{section:nautilus}
-Nautilus~\cite{aschermann19-nautilus} is a coverage-guided grammar fuzzer with its own grammar format, which is written in a Python file. Instead of blindly generating new inputs, it receives feedback about how each input performs. Nautilus uses this feedback to decide which inputs to keep. At the time of its publication, this was uncommon, because most grammar fuzzers only generated inputs and received no feedback.
+Nautilus~\cite{aschermann19-nautilus} is a grammar-based fuzzer that uses coverage feedback. \citet{aschermann19-nautilus} observed that earlier grammar-based fuzzers did not use such feedback, although it had improved fuzzers without grammars, such as AFL. In Nautilus, the grammar makes the inputs pass the syntax checks of the target, and the feedback decides which inputs are kept and mutated further.
 
-Nautilus stores every input as a derivation tree. It mutates the interesting inputs with tree mutations. For example, it replaces a subtree with a newly generated one, splices a subtree from another interesting input into the tree, or repeats a recursive rule to create deeper nesting. This way, the mutated inputs stay syntactically valid. In general, grammars for Nautilus are context-free. Special rules, however, allow the grammar to run Python code, which can express computations that a context-free grammar cannot. This is important, for example, for calculating a checksum or a length field over the content of a file format.
+The original implementation by the authors is a \emph{standalone} fuzzer, which means it runs on its own and needs no other fuzzer or framework. Its first version could also convert ANTLR grammars into its own format~\cite[Sec.~V-B]{aschermann19-nautilus}. LibAFL~\cite{fioraldi22-libafl}, a framework for building fuzzers from reusable components, reimplements the grammar representation, the generator, and the mutators of Nautilus as such components. This thesis uses these components from LibAFL version~0.16~\cite{libafl-github}.
 
-Nautilus is not a freestanding fuzzer. The current version is built on the modular fuzzing framework LibAFL~\cite{libafl-github}, which is written in Rust and lets developers build a fuzzer that fits their needs.
+\begin{figure}[H]
+    \centering
+    % Source: graphics/NautilusLoop.drawio, exported as PDF (cropped) to images/NautilusLoop.pdf
+    \IfFileExists{images/NautilusLoop.pdf}{%
+        \includegraphics[width=\textwidth]{NautilusLoop.pdf}%
+    }{%
+        \fbox{\parbox{0.8\textwidth}{\centering Export \texttt{graphics/NautilusLoop.drawio} to \texttt{images/NautilusLoop.pdf}}}%
+    }
+    \caption{The fuzzing loop of Nautilus. Each input is kept as a derivation tree and only unparsed into bytes to execute the target.}
+    \label{fig:nautilus-loop}
+\end{figure}
 
-\subsection{Grammar Format}
-Listing~\ref{lst:naut} shows an example grammar from the Nautilus repository.
+Figure~\ref{fig:nautilus-loop} shows the fuzzing loop. Nautilus generates initial inputs from the grammar and executes the instrumented target with each of them. If an input reaches new coverage, Nautilus adds it to a queue. Otherwise, it discards the input. Nautilus then repeatedly selects an input from the queue, mutates it, and executes the result.
 
-\begin{lstlisting}[caption={Example of a Nautilus grammar~\cite{nautilus-github}.}, label={lst:naut}, language=Python]
+\paragraph{Grammar format.}
+Babel writes grammars in the Python format of Nautilus, so this format is the target of the translation. Listing~\ref{lst:naut} shows an example from the Nautilus repository.
+
+\begin{codeblock}[language=Python]{A Nautilus grammar for a simple form of XML~\cite{nautilus-github}.}{lst:naut}
 ctx.rule("START","<document>{XML_CONTENT}</document>")
 ctx.rule("XML_CONTENT","{XML}{XML_CONTENT}")
 ctx.rule("XML_CONTENT","")
@@ -382,92 +420,100 @@ ctx.rule("TAG","some_tag")
 ctx.rule("TAG","other_tag")
 
 ctx.regex("TAG","[a-z]+")
-\end{lstlisting}
+\end{codeblock}
+Each call defines one rule. The first argument is the nonterminal on the left-hand side, and the remaining arguments describe the right-hand side. A call to \texttt{ctx.rule} gives the right-hand side as a string, in which nonterminals are enclosed in curly braces, such as \texttt{\{XML\_CONTENT\}} in line~1. The format corresponds to BNF (Section~\ref{subsection:bnf}) and has no operators for optional elements, repetition, or grouping. Each alternative is a separate call for the same nonterminal, as in lines~2--3, an empty string derives nothing (line~3), and repetition is expressed by recursion (line~2). Generation starts at the nonterminal \texttt{START}.
 
-As the listing shows, Nautilus has several ways to define a production rule. In all of them, the first argument is the name of the non-terminal, and the remaining arguments describe its derivation, also called its right-hand side.
+A call to \texttt{ctx.regex} defines a rule that derives any string that matches a regular expression, such as any word of lowercase letters in line~11. A call to \texttt{ctx.script} defines a rule whose result a Python function computes from the derived nonterminals. In lines~5--6, the function inserts the same tag name into the opening and the closing tag, a dependency that a context-free grammar cannot express.
 
-\begin{description}
-    \item[\texttt{ctx.rule}] The second argument is the derivation. Terminals are written as they are. Non-terminals must be enclosed in curly braces to be recognized.
-    \item[\texttt{ctx.regex}] The right-hand side is a regular expression.
-    \item[\texttt{ctx.script}] The second argument is a list of non-terminals. Nautilus derives them, and passes their contents to the function in the third argument. The function can use arbitrary Python code to compute the result. This makes the rule more expressive than a context-free grammar.
-\end{description}
+\paragraph{Derivation trees.}
+Nautilus stores each input as the derivation tree that produced it. Each inner node is the application of one rule, and its children are the subtrees for the nonterminals of that rule. To execute the target, Nautilus \emph{unparses} the tree: it concatenates the terminals from left to right and calls the functions of script rules. With Listing~\ref{lst:naut}, a tree built from the rules in lines~1--3 and 5--8 unparses to the input \texttt{<document><some\_tag foo=bar></some\_tag></document>}.
 
-% TODO: Maybe mentaion that nautilus is BNF type grammar
+\paragraph{Generation.}
+Nautilus generates a tree from the top down. It starts at \texttt{START}, selects a rule for the current nonterminal, and continues with the nonterminals of that rule. A limit on the number of rules per tree keeps the inputs small. To respect this limit, Nautilus computes in advance how many rules each nonterminal needs at least. If a nonterminal cannot derive any finite string, Nautilus rejects the grammar. For this reason, the Babel decoder removes such rules, as Section~\ref{section:babel-decoder} describes. LibAFL selects uniformly among the rules of a nonterminal that fit into the limit. How a grammar splits its alternatives into rules therefore influences which inputs Nautilus generates, even if the language stays the same.
+
+\paragraph{Mutation.}
+LibAFL provides three of the mutations from the original implementation~\cite[Sec.~IV-C]{aschermann19-nautilus}. \emph{Random mutation} replaces a subtree with a newly generated subtree for the same nonterminal. \emph{Recursive mutation} repeats a recursion in the tree, such as an expression inside an expression, to create deeply nested inputs. \emph{Splicing} replaces a subtree with a subtree for the same nonterminal from another input in the queue. All three keep the inputs in the language of the grammar. Since every mutation works on nonterminals, each nonterminal, including the helper rules that Babel adds, is a point where Nautilus can change an input.
+% TODO: verify the LibAFL mutator list against src/mutators/nautilus.rs of LibAFL 0.16.
 
 \subsection{Grammarinator}
 \label{section:grammarinator}
-Grammarinator~\cite{hodovan18-grammarinator} is an open-source grammar-based fuzzer. It reads grammars in the ANTLR format directly (Section~\ref{section:antlr}), so existing ANTLR grammars can be used without translation. Originally, Grammarinator was a blackbox fuzzer (Section~\ref{section:fuzzing}) that generated inputs without feedback from the target. Later work added greybox fuzzing, first with LibFuzzer~\cite{hodovan25-grammarinator-libfuzzer} and most recently with AFL++~\cite{hodovan26-grammarinator-aflpp}. This thesis uses the AFL++ version.
+Grammarinator~\cite{hodovan18-grammarinator} is an open-source grammar-based fuzzer. It reads grammars in the ANTLR format directly, as explained in Section~\ref{section:antlr}, so existing ANTLR grammars can be used without translation. Originally, Grammarinator was a blackbox fuzzer (Section~\ref{section:fuzzing}) that generated inputs without feedback from the target. Later work added greybox fuzzing, first with LibFuzzer~\cite{hodovan25-grammarinator-libfuzzer} and most recently with AFL++~\cite{hodovan26-grammarinator-aflpp}. This thesis uses the AFL++ version.
 
-Like Nautilus (Section~\ref{section:nautilus}), greybox Grammarinator mutates trees instead of raw bytes. It starts from a set of initial seeds and applies tree operations to them, such as recombination with other trees, regeneration of a subtree, and deletion of nodes. It also allows mutations that violate the grammar, for example to test whether syntactically malformed input causes errors. AFL++ provides the coverage feedback that decides which inputs are kept.
+Similar to Nautilus, as discussed in Section~\ref{section:nautilus}, greybox Grammarinator mutates trees instead of raw bytes. It starts from a set of initial seeds and applies tree operations to them, such as recombination with other trees, regeneration of a subtree, and deletion of nodes. It also allows mutations that violate the grammar, for example to test whether syntactically malformed input causes errors. AFL++ provides the coverage feedback that decides which inputs are kept.
 
-Because Grammarinator reads ANTLR grammars natively, it serves as the baseline in this thesis. It fuzzes with the original ANTLR grammar, while Nautilus fuzzes with the grammar that Babel translates. Chapter~\ref{chapter:evaluation} compares the two.
+Because Grammarinator reads ANTLR grammars natively, it serves as the baseline in this thesis. It fuzzes with the original ANTLR grammar, while Nautilus fuzzes with the grammar that Babel translates.
 
-% DRAFT: replacement for the chapter "Babel" in thesis.tex.
 \chapter{Babel}
 \label{chapter:babel}
-Babel, the main contribution of this thesis, is a framework for translating widely supported context-free grammar formats into fuzzer-specific formats. This thesis implements the translation from ANTLR (Section~\ref{section:antlr}) to Nautilus (Section~\ref{section:nautilus}). Its design pursues four goals: a modular architecture, the preservation of grammatical structure, output that the target fuzzer can load without manual changes, and the generation of inputs close to the source language. Exact language equivalence is not guaranteed (Section~\ref{section:babel-limitations}).
+Babel, the main contribution of this thesis, is a grammar translation framework: it translates grammars from the formats that parser generators read into the formats that grammar-based fuzzers read. This thesis implements one translation, from ANTLR, as introduced in Section~\ref{section:antlr}, to Nautilus, as introduced in Section~\ref{section:nautilus}. The design has four goals. Support for a new format should need only one new component, the translation should keep the structure of the source grammar, the target fuzzer should load the output without manual changes, and the generated inputs should stay close to the language of the source grammar. Babel does not guarantee that the translated grammar describes exactly the same language, for the reasons that Section~\ref{section:babel-limitations} collects. 
 
 \section{Architecture}
 \label{section:babel-architecture}
+To keep the effort for a new format to one component, Babel follows the multi-pass design from Section~\ref{section:ir-multipass} and connects its components through an intermediate representation, the \emph{Babel IR}. An \emph{encoder} takes the role of the front end and translates one source format into the Babel IR, while a \emph{decoder} takes the role of the back end and translates the Babel IR into one target format. Both are called \emph{adapters}, since each one connects one format to the IR. Babel has no separate middle end, so every transformation happens in the decoder of the target that needs it. Some of these transformations, such as the removal of rules that cannot derive any string, would also suit other generation-based fuzzers, but since Nautilus is the only target so far, they remain in its decoder. The design allows any encoder to be combined with any decoder, as Figure~\ref{fig:ir-arch} illustrates, provided that the IR carries the information that the decoder needs.
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{MultiPassCompiler.png}
-    \caption{The multi-pass architecture of Babel}
+    \includegraphics[width=1.0\textwidth]{MultiPassCompiler}
+    \caption{Encoders and decoders of Babel, connected by the Babel IR.}
     \label{fig:ir-arch}
 \end{figure}
-Babel is a modular multi-pass transpiler (Section~\ref{section:ir-multipass}), in which adapters are connected by an intermediate representation (IR), as shown in Figure~\ref{fig:ir-arch}. An \emph{encoder} translates a source format into the IR, and a \emph{decoder} translates the IR into a target format. Supporting an additional format therefore requires only the corresponding adapter.
 
+This thesis implements the upper path of Figure~\ref{fig:ir-arch}, with an encoder for ANTLR and a decoder for Nautilus, both written in Python. Within Babel, a translation passes through four components, shown in Figure~\ref{fig:babel-conflow}. The command line interface \texttt{cli} reads the source grammar files, the name of the start rule, the output path, and optionally the separator mode described in Section~\ref{section:babel-whitespace}. It passes them to the \texttt{core}, which runs the encoder, hands the resulting IR to the decoder, and returns the target grammar to the \texttt{cli} for writing. Since the ANTLR encoder and the Nautilus decoder are the only adapters so far, the \texttt{core} always selects these two, and the command line offers no choice of format yet.
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{BabelControlFlow.png}
-    \caption{The control flow of Babel}
+    \includegraphics[width=0.85\textwidth]{BabelControlFlow}
+    \caption{The components of Babel and the data passed between them.}
     \label{fig:babel-conflow}
 \end{figure}
-Figure~\ref{fig:babel-conflow} shows the control flow. The command line interface accepts the grammar files, the start rule, an output path, and optionally a whitespace mode (Section~\ref{section:babel-whitespace}). The core component then invokes the encoder and the decoder. It currently always uses the ANTLR encoder and the Nautilus decoder. the selection of other adapters is not yet implemented.
-% TODO: check that BabelControlFlow.png does not show a choice of target format
-The central element of this architecture is the IR, which every encoder produces and every decoder consumes. \\
-The IR is based on EBNF (Section~\ref{section:ebnf}) and adds two kinds of terminals: \emph{ranges} and \emph{raw regular expressions}. Both avoid lengthy rewrites of constructs such as character sets. EBNF was preferred over BNF because it retains more structural information. Rewriting EBNF into BNF is straightforward, whereas recovering repetitions and optional elements from BNF requires pattern recognition. A decoder can thus use these constructs directly or rewrite them.
 
+Every encoder produces the Babel IR and every decoder reads it, so the design of the IR decides which information is retained during a translation. The Babel IR is based on EBNF, as described in Section~\ref{section:ebnf}, rather than on BNF, since EBNF keeps repetitions and optional elements as constructs of their own. A decoder for a BNF format such as Nautilus can rewrite these constructs into helper rules. The opposite direction is ambiguous: in a BNF grammar, a helper rule for a repetition looks the same as a recursive rule that the author of the grammar wrote, so an encoder for a BNF format could not tell which of its rules were repetitions in the original language description. In addition to the constructs of EBNF, the IR has two kinds of terminals. A \emph{range} stands for any single character between two bounds, such as the ANTLR range \verb|'a'..'z'|, and a \emph{raw regular expression} keeps a regular expression from the source grammar as text, such as the ANTLR character set \verb|[a-z]|. Both let an encoder pass on such a construct as one terminal instead of a choice between 26 characters. A raw regular expression keeps the syntax of the source format, so a decoder must translate it into the syntax of its target. Figure~\ref{fig:babel-ir} shows the classes that represent a grammar in the IR.
+% Note: BabelNumRange exists in the IR but the ANTLR encoder never creates it, so the text leaves it out.
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{BabelIR.png}
-    \caption{Structure of the Babel IR}
+    \includegraphics[width=1.0\textwidth]{BabelIR}
+    \caption{The classes of the Babel IR. Arrows with a hollow head mark subclasses.}
     \label{fig:babel-ir}
 \end{figure}
-As shown in Figure~\ref{fig:babel-ir}, a \texttt{BabelIr} maps each rule name to a \texttt{BabelProduction}. A production contains a \texttt{BabelBlockList}, an ordered list of alternatives. Each alternative is a \texttt{BabelBlock}, that is, a sequence of \emph{atoms}. An atom is a terminal (a literal, a character or number range, or a raw regular expression), a nonterminal, a nested block list, or a quantifier applied to another atom: \texttt{BabelOptional}, \texttt{BabelStar}, or \texttt{BabelPlus}.
+
+In the IR, a \texttt{BabelIr} maps each rule name to a \texttt{BabelProduction}. The right-hand side of a production is a \texttt{BabelBlockList}, the list of alternatives. Each alternative is a \texttt{BabelBlock}, a sequence of atoms. Since a block list and the three quantifiers are atoms themselves, the IR nests in the same way as EBNF: in the rule \verb/a : b (c | d)* ;/, the block of \texttt{a} consists of the non-terminal \texttt{b} and a \texttt{BabelStar}, which contains a block list with the two alternatives \texttt{c} and \texttt{d}.
+% TODO (figure): add BabelRawRegex as a subclass of BabelTerminal, and write the
+% quantifiers as BabelOptional, BabelStar, BabelPlus (no space), as in the code.
+% TODO (figure MultiPassCompiler): fix "Fromat"; label the boxes Encoder/Decoder instead of Adapter.
 
 \section{Implementation}
+% TODO: Leaves to many questions open. maybe just explain two adapters
+The implementation consists of the two adapters that the ANTLR-to-Nautilus translation needs.
+
 \subsection{ANTLR Encoder}
 \label{section:babel-encoder}
-First, each file is parsed using a parser generated from the ANTLR grammar in grammars-v4~\cite{antlr-gram-v4}. Second, each parse tree is translated into the \emph{AntlrIr}, which additionally represents negations, wildcards, and skipped or hidden alternatives. Third, the rules of all files are merged into the Babel IR, negations and wildcards are resolved, and separators are inserted. The intermediate step is necessary because resolving these constructs in parser rules requires all tokens, which may be defined in a separate lexer file. If a rule is defined several times, the last definition is used. Imports are not followed, so imported files must be supplied as input.
-Due to the encoder having to translate ANTLR to the BabelIr it needs a way to transform ANTLR wildcards and negations to corrosponding BabelIr constructs.
-In lexer rules, the wildcard becomes the regular expression \verb|.|, and a negation becomes a negated character class. Negation is supported only for characters, ranges, character sets, and references to single-character lexer rules. other cases cause an error. In parser rules, both constructs refer to tokens and are translated into helper rules. A wildcard permits any lexer rule. A negation permits all lexer rules and implicit literals that it does not exclude, where an \emph{implicit literal} is a literal in a parser rule without a corresponding lexer rule. Skipped and hidden alternatives are omitted. Fragments, however, are not identified and are therefore incorrectly treated as tokens. As discussed in the Section~\ref{section:antlr}, ANTLR rules might carry attached actions, semantic predicates and lexer commands.
-Actions and semantic predicates are ignored. Of the lexer commands, only \texttt{skip} and \texttt{channel} are considered, and every channel is treated as hidden. Rules from all lexer modes are collected without their mode restrictions.
-Merging the rules is not sufficient on its own, because the parser rules do not mention the separators that the lexer discards. \\
+The ANTLR encoder translates a grammar in three steps. First, it parses each grammar file. The grammars-v4 repository~\cite{antlr-gram-v4} contains a grammar of the ANTLR format itself, from which ANTLR generates a parser that reads ANTLR grammar files, and the encoder uses this parser with the Python runtime of ANTLR~4.13.2. Second, the encoder translates each parse tree into the \emph{AntlrIr}. The parse tree follows the grammar of the ANTLR format and contains many nodes that only matter for parsing, while the AntlrIr keeps only the rules and their constructs, including those that the Babel IR lacks: negations, wildcards, and lexer alternatives whose text the lexer skips or hides. Third, the encoder merges the rules of all files into one Babel IR, resolves negations and wildcards, and inserts separators. These last tasks need all tokens of the grammar, while a split grammar defines its tokens in a separate lexer file, as Section~\ref{section:antlr} explains. When several files define a rule of the same name, the definition from the file passed last wins. The encoder does not follow \texttt{import} statements, so imported grammar files must be passed as input as well.
 
+Since the Babel IR has no wildcard and no negation, the encoder replaces both with constructs that the IR can express. The replacement depends on the kind of rule, since both constructs range over characters in a lexer rule and over tokens in a parser rule, as Section~\ref{subsection:antlr-sets} explains. In a lexer rule, the wildcard becomes the raw regular expression \verb|.|, and a negation becomes a negated character class such as \verb|[^0-9]|. This translation covers every negation that ANTLR allows in a lexer rule, since ANTLR itself only accepts negations of single characters: single-character literals, ranges, character sets, and choices between these~\cite{antlr-lex-rules}.
+% Checked with the ANTLR 4.13.2 tool: `~'ab'` gives error 144 (multi-character literal in a lexer set),
+% `~LETTER` gives error 183 (rule reference not supported in a set). The encoder also accepts references
+% to single-character lexer rules, which ANTLR rejects; the text leaves this out.
+
+In a parser rule, the encoder replaces a wildcard or a negation with a reference to a helper rule that has one alternative per allowed token. For a wildcard, the allowed tokens are all lexer rules. For a negation, they are all lexer rules and implicit tokens that the negation does not exclude. The encoder creates one helper rule for the wildcard and one for each distinct set of excluded tokens, so that two negations of the same tokens share a rule. Neither kind of helper rule contains skipped or hidden tokens, since the parser never receives them. The encoder treats \texttt{fragment} rules like all other lexer rules, so these helper rules also contain fragments.
+
+Of the remaining lexer features from Section~\ref{subsection:antlr-lexer}, the encoder ignores actions and semantic predicates. Of the commands, it considers only \texttt{skip} and \texttt{channel}, and it treats every channel as hidden. It ignores all other commands, such as \texttt{type}, \texttt{more}, \texttt{pushMode}, and \texttt{popMode}, and it collects the rules of all lexer modes into one set of lexer rules without their mode.
+
+\paragraph{Separators.}
 \label{section:babel-whitespace}
-ANTLR grammars typically discard whitespace and comments in the lexer, so parser rules do not mention them. A generator must restore these separators: otherwise, the keyword \texttt{SELECT} and the identifier \texttt{x} yield the single token \texttt{SELECTx}. If a grammar has skipped or hidden rules, Babel inserts separators into parser rules according to one of four modes:
-\begin{description}
-    \item[\texttt{space}] inserts a single space.
-    \item[\texttt{none}] inserts nothing.
-    \item[\texttt{skipped}] inserts one or more strings generated from the skipped rules, including comments. A line comment generated without a newline can absorb the following tokens.
-    \item[\texttt{auto}] (default) selects one fixed separator. It selects a newline if a skipped rule matches it and no non-skipped lexer rule can match a newline, or a carriage return and newline, on its own. Otherwise, it selects a space if a skipped rule matches one, and no separator if none does.
-\end{description}
-A newline is preferred because it also terminates tokens that extend to the end of a line. For the newline check, \texttt{auto} considers only lexer rules that no other lexer rule references, and it assumes a match if a rule cannot be analysed.
+A fuzzer that generates text from ANTLR parser rules must insert the whitespace between tokens itself, since parser rules do not mention the whitespace and comments that the lexer skips or hides. Without such a \emph{separator}, the keyword \texttt{SELECT} followed by the identifier \texttt{x} becomes the text \texttt{SELECTx}, which the lexer reads as one identifier. If a grammar has at least one skipped or hidden rule, Babel therefore inserts a separator between the elements of every sequence in a parser rule, but not between the iterations of a repetition. A grammar without such rules mentions all whitespace in its parser rules, so Babel inserts nothing. The user selects the separator with one of four modes. The default mode \texttt{auto} selects a separator for each grammar, as described below, and the other three modes let the user override this choice. The mode \texttt{space} inserts a single space, and \texttt{none} inserts nothing. The mode \texttt{skipped} inserts one or more strings generated from the skipped and hidden rules, such as whitespace and comments. The evaluation in Chapter~\ref{chapter:evaluation} uses \texttt{auto} unless it states otherwise.
 
-Separators are inserted between the elements of a sequence, but currently not between iterations of a repetition. In a rule such as \verb|ID*|, consecutive identifiers can therefore merge.
-% TODO: either fix this in antlr_ir_decoder.py (and rerun the evaluation) or keep it as a limitation.
+The mode \texttt{auto} selects one fixed separator per grammar and prefers a newline, since a newline also ends tokens that extend to the end of a line, such as a rule \verb|HEADER : 'X:' ~[\r\n]* ;|. It selects a newline only if a skipped or hidden rule matches a single newline and no other lexer rule matches \verb|\n| or \verb|\r\n| on its own, since the lexer would otherwise turn the inserted newline into a token. Otherwise, it selects a space if a skipped or hidden rule matches one, and no separator if none does. The check considers only lexer rules that no other lexer rule references, which excludes fragments, since the IR does not mark them. A rule that cannot be written as a regular expression, such as a recursive one, counts as a match.
+% TODO: separators between iterations: either fix this in antlr_ir_decoder.py (and rerun the
+% evaluation) or keep it as a limitation (currently described in Section babel-limitations).
 
 \subsection{Nautilus Decoder}
 \label{section:babel-decoder}
-The decoder operates in four stages: preprocessing, rewriting, flattening, and printing. \\
+The Nautilus decoder turns the Babel IR into a Nautilus grammar in four stages. Preprocessing removes what Nautilus cannot load, rewriting replaces the EBNF constructs that Nautilus lacks, and flattening and printing produce the Python file that Nautilus reads.
 
-First preprocessing. Four passes prepare the IR. First, referenced but undefined symbols, such as tokens produced by custom lexer code, are defined as the empty string. Second, parts that cannot derive a finite string are removed, since Nautilus rejects grammars containing them. This affects unproductive rules and the alternatives, optional elements, and \texttt{*} repetitions that depend on them. The translation fails if the start rule is unproductive. The remaining passes add a \texttt{START} rule referring to the selected start rule and define \texttt{EOF} as the empty string. \\
+\paragraph{Preprocessing.}
+Four passes prepare the IR for Nautilus. The first pass looks for symbols that the grammar references without a rule for them and defines each of them as the empty string, since Nautilus needs a rule for every non-terminal. Such symbols are tokens that the lexer creates in other ways than through a lexer rule: tokens declared in a \verb|tokens { ... }| block, tokens assigned with the \texttt{type} command, or tokens that custom code in the lexer creates, such as the tokens \texttt{INDENT} and \texttt{DEDENT} of the Python grammar in grammars-v4. The second pass removes every part of the grammar that cannot derive a finite string of terminals, since Nautilus rejects grammars with such parts, as Section~\ref{section:nautilus} explains. These parts are the \emph{unproductive} rules, such as \verb|a : 'x' a ;|, and every alternative that refers to one. An optional element or a \texttt{*} repetition that refers to an unproductive rule is removed from its alternative, while the rest of the alternative remains, since the element can also derive the empty string. None of these removals changes the language of the grammar, because the removed parts derive no finite string. If the start rule itself is unproductive, the grammar describes no input at all, and the translation stops with an error. The last two passes add the rule \texttt{START}, at which Nautilus always begins, as a reference to the selected start rule, and define the ANTLR end-of-file token \texttt{EOF} as the empty string, since it marks the end of the input and has no text.
 
-
-The second stage, rewriting, because Nautilus lacks EBNF operators and nested choices, the decoder replaces them with helper rules (Table~\ref{tab:babel-rewrite}). The result, the \emph{NautilusIr}, remains nested.
-
-\begin{table}[htbp]
+\paragraph{Rewriting.}
+Nautilus rules correspond to BNF, so they have no operators for repetitions or optional elements, and a choice exists only between whole rules: every call to \texttt{ctx.rule} adds one alternative to its rule. The decoder therefore replaces each optional element, repetition, and nested choice with a reference to a new helper rule $H$, which Table~\ref{tab:babel-rewrite} defines for each construct.
+\begin{table}[H]
     \centering
     \begin{tabular}{@{}ll@{}}
         \toprule
@@ -479,42 +525,59 @@ The second stage, rewriting, because Nautilus lacks EBNF operators and nested ch
         $(a \mid b)$  & $H \rightarrow a \mid b$ \\
         \bottomrule
     \end{tabular}
-    \caption{Rewriting of EBNF constructs in the Nautilus decoder}
+    \caption{Helper rules that replace EBNF constructs in the Nautilus decoder.}
     \label{tab:babel-rewrite}
 \end{table}
+Each helper rule derives the same strings as the construct that it replaces. Since every application of the recursive rules for $x*$ and $x+$ adds one $x$, the limit on rules per tree that Nautilus enforces, as described in Section~\ref{section:nautilus}, also limits the number of repetitions. If $x$, $a$, or $b$ is itself such a construct, the decoder rewrites it in the same way, which yields a helper rule inside a helper rule.
 
+Atoms without an EBNF operator need no helper rule. A string literal remains literal text, and a non-terminal becomes a reference such as \texttt{\{List\}}. Nautilus accepts only references that start with a capital letter~\cite{aschermann19-nautilus}, so the decoder capitalizes the first letter of every rule name, and the ANTLR parser rule \texttt{list} becomes the Nautilus rule \texttt{List}. A range such as \verb|'a'..'z'| becomes the regular expression \verb|[a-z]|, and a raw regular expression is translated into the syntax of Nautilus as part of the restriction to ASCII described below. The result of this stage, the \emph{NautilusIr}, contains only constructs that Nautilus supports, but it still stores each helper rule inside the rule that it came from.
+% TODO: cite the exact location: LibAFL 0.16.1, src/common/nautilus/grammartec/rule.rs, which requires
+% non-terminals to match [A-Z][a-zA-Z_\-0-9]*.
 
-The third stage is flattening the NautilusIr into named rules. Blocks consisting only of regular expressions are merged. in mixed blocks, each expression receives its own rule. Each alternative is then printed as a \texttt{ctx.rule} or \texttt{ctx.regex} call. Printing escapes content for Python, escapes braces in Nautilus rules, isolates terminals whose trailing backslash would escape a following brace, joins surrogate pairs, and removes lone surrogates.
+\paragraph{Names of helper rules.}
+Every helper rule needs a name that no other rule uses. Since Nautilus adds every \texttt{ctx.rule} call to the rule of the same name, two helper rules with the same name would merge into one rule with the alternatives of both, and the grammar would derive strings that the source grammar does not describe. Babel therefore creates all helper rule names with one \emph{name generator}, which both the encoder and the decoder use. The generator builds a name from a base name, a counter, and the suffix \texttt{\_\_GENERATED}. For a helper rule in the decoder, the base name is the name of the rule that contains the replaced construct. The first helper rule of \texttt{List} is therefore \texttt{List\_0\_\_GENERATED}, and the second is \texttt{List\_1\_\_GENERATED}. A helper rule inside a helper rule uses the name of its parent as the base name, as in \texttt{List\_0\_\_GENERATED\_0\_\_GENERATED}, so every generated name shows the rule from which it comes. The helper rules that the encoder creates for wildcards and negations use fixed base names instead, such as \texttt{NOT\_LEXER\_RULES}.
+
+The name generator is \emph{stateful}: it keeps one counter per base name for the whole translation instead of starting at zero in every pass. A later pass that creates a further helper rule for the same parent, such as flattening, which gives a regular expression in a mixed block a rule of its own, therefore continues the count of the earlier passes. The generator compares generated names only with each other and not with the names of the source grammar.
+% TODO (code bug, found 2026-12-17): ir_decoder.py generates names from the original rule name
+% (`list`), rule_decoder.py from the capitalized one (`List`), so the two passes use different counters
+% for parser rules and can create the same name twice. Example: `esc : '\\' ID ID? ;` yields
+% Esc_0__GENERATED both for `ID?` and for the terminal `\`. Fix: use the capitalized name as the base
+% name in ir_decoder.py (or hydrate the generator with all rule names), then rerun the evaluation.
+% The paragraph above describes the behaviour after the fix.
+
+\paragraph{Flattening and Code generation.}
+Flattening moves every helper rule out of its parent, so that the NautilusIr becomes a flat list of named rules. Since a Nautilus rule is either one regular expression, defined with \texttt{ctx.regex}, or a string with references, defined with \texttt{ctx.rule}, the decoder concatenates a block of regular expressions into one expression and gives each regular expression in a mixed block a rule of its own. Concatenation keeps the meaning of each expression, since every regular expression in the IR matches a single character.
+The code generation writes each alternative as one call to \texttt{ctx.rule} or \texttt{ctx.regex} and escapes every terminal both for Python strings and for Nautilus, which reads curly braces as references. A terminal that ends in a backslash gets a rule of its own, since the backslash would otherwise escape the brace of the following reference. Finally, it joins characters that a grammar writes as two UTF-16 escape codes, a \emph{surrogate pair}, into one character and drops single surrogates, which are not valid in UTF-8~\cite[Sec.~3.9]{unicode18}.
 
 \paragraph{Restriction to ASCII.}
 \label{subsection:babel-ascii}
-The regular expression generator of Nautilus in LibAFL~\cite{libafl-github} handles only ASCII ranges correctly and can crash on others. The decoder therefore restricts wildcards and character classes to ASCII. the wildcard also excludes the newline. Alternatives using a class without ASCII characters are removed. A rule left without alternatives is replaced by an expression matching one printable ASCII character. String literals are unaffected.
-% TODO: cite the LibAFL version, and an issue or the source location for this behaviour.
+The regular expression generator of Nautilus in LibAFL~\cite{libafl-github} handles only character ranges within ASCII and stops with an error for any other range. The decoder therefore restricts every character class and the wildcard to ASCII. It rewrites a class that reaches beyond ASCII into a class of its ASCII members, and it replaces the wildcard with a class of all ASCII characters except the newline. It also rewrites classes that ANTLR and the regular expression syntax of Nautilus read differently, such as classes with Unicode properties like \verb|\p{L}|. An alternative that uses a class without any ASCII member is removed. If this leaves a rule without alternatives, the decoder gives the rule one alternative that matches a single printable ASCII character, since Nautilus needs at least one alternative per rule and other rules may still refer to it. String literals keep their non-ASCII characters.
+% TODO: cite LibAFL 0.16.1, regex_mutator::append_unicode_range (or an issue) for this behaviour.
+% TODO: state why the wildcard excludes the newline.
 
 \section{Example Translation}
 \label{section:babel-example}
-Listing~\ref{lst:babel-ex-antlr} shows an example grammar, and Figure~\ref{fig:babel-ir-example} the IR of its rules \texttt{NUMBER} and \texttt{DIGIT}, which preserves both repetitions and the optional element.
-
-\begin{lstlisting}[caption={ANTLR input of the example}, label={lst:babel-ex-antlr}, basicstyle=\small\ttfamily]
+The example grammar in Listing~\ref{lst:babel-ex-antlr} uses most of the constructs that the previous sections discuss. Its start rule \texttt{list} in line~2 contains a repetition and an optional element: it matches numbers separated by commas, followed by a semicolon and an optional \texttt{note}. The rule \texttt{note} in line~3 contains a negation, \texttt{NUMBER} in line~4 nests a repetition inside an optional group, \texttt{DIGIT} in line~5 is a fragment that consists of a range, and \texttt{WS} in line~7 is skipped.
+\begin{codeblock}[basicstyle=\small\ttfamily]{ANTLR input of the example.}{lst:babel-ex-antlr}
 grammar Example;
 list    : NUMBER (',' NUMBER)* ';' note? EOF ;
 note    : ~(NUMBER | ';') ;
 NUMBER  : DIGIT+ ('.' DIGIT+)? ;
-fragment DIGIT : [0-9] ;
+fragment DIGIT : '0'..'9' ;
 WORD    : [a-z]+ ;
 WS      : [ \t\r\n]+ -> skip ;
-\end{lstlisting}
+\end{codeblock}
 
+The encoder keeps the structure of the lexer rules \texttt{NUMBER} and \texttt{DIGIT}, as their IR in Figure~\ref{fig:babel-ir-example} shows. Both \texttt{+} repetitions and the optional group remain nodes of the tree instead of helper rules, and the range \verb|'0'..'9'| becomes a single \texttt{BabelCharRange}.
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.7\textwidth]{BabelIrNumberDigitExample.png}
-    \caption{IR tree for the ANTLR rules \texttt{NUMBER} and \texttt{DIGIT}}
+    \includegraphics[width=0.7\textwidth]{BabelIrNumberDigitExample}
+    \caption{IR of the ANTLR rules \texttt{NUMBER} and \texttt{DIGIT} from Listing~\ref{lst:babel-ex-antlr}.}
     \label{fig:babel-ir-example}
 \end{figure}
 
-Listing~\ref{lst:babel-ex-naut} shows part of the output for the start rule \texttt{list} in \texttt{auto} mode.
-
-\begin{lstlisting}[caption={Excerpt of the generated Nautilus grammar (reordered and shortened)}, label={lst:babel-ex-naut}, basicstyle=\scriptsize\ttfamily, breaklines=true]
+From this IR, the decoder produces the Nautilus grammar in Listing~\ref{lst:babel-ex-naut}, which shows the rules for \texttt{list}, \texttt{note}, \texttt{NUMBER}, and \texttt{DIGIT} in \texttt{auto} mode. Each \verb|\n| in the listing is a newline character written as a Python escape.
+\begin{codeblock}[basicstyle=\fontsize{7.1}{8.5}\selectfont\ttfamily]{Excerpt of the Nautilus grammar generated from Listing~\ref{lst:babel-ex-antlr}. The rules are reordered, and the rules for \texttt{WORD} and \texttt{WS} are omitted.}{lst:babel-ex-naut}
 ctx.rule("START", "{List}")
 ctx.rule("EOF", "")
 
@@ -530,28 +593,42 @@ ctx.rule("NOT_LEXER_RULES_0__GENERATED", "{DIGIT}")
 ctx.rule("NOT_LEXER_RULES_0__GENERATED", "{WORD}")
 ctx.rule("NOT_LEXER_RULES_0__GENERATED", ",")
 
-ctx.regex("DIGIT", "[0-9]")
-\end{lstlisting}
+ctx.rule("NUMBER", "{NUMBER_0__GENERATED}{NUMBER_1__GENERATED}")
+ctx.rule("NUMBER_0__GENERATED", "{DIGIT}{NUMBER_0__GENERATED}")
+ctx.rule("NUMBER_0__GENERATED", "{DIGIT}")
+ctx.rule("NUMBER_1__GENERATED", "{NUMBER_1__GENERATED_0__GENERATED}")
+ctx.rule("NUMBER_1__GENERATED", "")
+ctx.rule("NUMBER_1__GENERATED_0__GENERATED", ".{NUMBER_1__GENERATED_0__GENERATED_0__GENERATED}")
+ctx.rule("NUMBER_1__GENERATED_0__GENERATED_0__GENERATED", "{DIGIT}{NUMBER_1__GENERATED_0__GENERATED_0__GENERATED}")
+ctx.rule("NUMBER_1__GENERATED_0__GENERATED_0__GENERATED", "{DIGIT}")
 
-Since only the skipped rule \texttt{WS} can match a newline, \texttt{auto} inserts newlines into parser rules but not into lexer rules. No separator appears between iterations of the repetition, which is harmless here because each iteration begins with a comma. The negation yields \texttt{WORD}, the implicit literal \verb|','|, and the fragment \texttt{DIGIT}. The latter is incorrect: a generated digit is lexed as a \texttt{NUMBER}, which the negation excludes.
+ctx.regex("DIGIT", "[0-9]")
+\end{codeblock}
+Lines~1 and~2 contain the rules that preprocessing adds. In the rule \texttt{List} in line~4, \texttt{auto} has inserted a newline between all elements, since \texttt{WS} is the only rule that matches a newline and the lexer skips it. Lines~5--7 replace the repetition \verb|(',' NUMBER)*| with the helper rules from Table~\ref{tab:babel-rewrite}. The repetition is the first construct in \texttt{List} and becomes \texttt{List\_0\_\_GENERATED} in lines~6 and~7, while the group inside it becomes \texttt{List\_0\_\_GENERATED\_0\_\_GENERATED} in line~5. Line~6 joins two iterations without a separator, as Section~\ref{section:babel-limitations} discusses. Lines~8 and~9 replace the optional \texttt{note}. The negation in \texttt{note} becomes the helper rule in lines~12--14, which contains all tokens except \texttt{NUMBER} and \verb|';'|: the lexer rule \texttt{WORD}, the implicit token \verb|','|, and the fragment \texttt{DIGIT}.
+
+In the lexer rule \texttt{NUMBER} in lines~16--23, the optional group \verb|('.' DIGIT+)?| yields three nested helper rules, one each for the optional element, the group, and the repetition. Lexer rules receive no separators, so the digits and the dot follow each other directly. From this grammar, Nautilus can derive the input \texttt{12\textbackslash n,\textbackslash n7.5\textbackslash n;\textbackslash nabc\textbackslash n}, which the ANTLR lexer reads as the tokens \texttt{NUMBER}, \verb|','|, \texttt{NUMBER}, \verb|';'|, and \texttt{WORD}, while it skips the newlines.
 
 \section{Limitations}
 \label{section:babel-limitations}
-One limitation is inherent in the representation: the IR describes only context-free grammars (Section~\ref{section:cfg}). Actions and semantic predicates contain arbitrary code and cannot, in general, be expressed in such a grammar. Where a language depends on them, Babel's output may produce inputs that the source grammar rejects. Nautilus supports Python code through \texttt{ctx.script}, but the IR cannot represent it.
+One limitation follows from the representation itself: the Babel IR describes only context-free grammars, as defined in Section~\ref{section:cfg}. Actions and semantic predicates contain code in the target language of the parser and cannot, in general, be expressed in such a grammar. Where a language depends on them, the translated grammar can generate inputs that the ANTLR parser rejects. Nautilus could express some of these dependencies with Python code through \texttt{ctx.script}, but the Babel IR has no construct to carry such code from an encoder to a decoder.
+
+Babel also does not translate such code into Nautilus scripts. The code checks an existing input while the lexer or parser processes it, for example against the current lexer mode or the names declared so far. A Nautilus script runs while a new input is generated, when no such state exists. A translation would have to turn a check on an input into code that builds an input that passes the check, which is a different task from translating the code.
+
+Further differences arise because the ANTLR lexer does not always split a generated input into the tokens that the translated rules intend. Since the encoder merges the rules of all lexer modes, a generated input can contain text that the lexer reads differently in its current mode, as with the rules in Listing~\ref{lst:lex-modes}. A separator, for example, is chosen from the skipped rules of all modes and inserted between all tokens, also in a mode whose rules do not skip it. Since Babel inserts no separator between the iterations of a repetition, \verb|ID*| can generate two identifiers that the lexer reads as one. Fragments in the helper rules of wildcards and negations have a similar effect. In the example from Section~\ref{section:babel-example}, \texttt{Note} can derive a digit through the fragment \texttt{DIGIT}, and the lexer reads this digit as a \texttt{NUMBER}, the token that the negation excludes.
+
+The handling of lexer commands and rule names adds further sources of such inputs. Tokens without a lexer rule, such as tokens created by custom lexer code, derive the empty string instead of their actual text. The ignored commands \texttt{type} and \texttt{more} change which token a text becomes, and \texttt{channel} with the default channel keeps a token visible to the parser, which the encoder treats as hidden. The name generator does not compare generated names with the names of the source grammar, so a source rule whose name ends in \texttt{\_\_GENERATED} can collide with a helper rule. Capitalization can cause the same collision, since a parser rule \texttt{list} and a lexer rule \texttt{List} both become the Nautilus rule \texttt{List}. Nautilus merges rules with the same name, so the merged rule derives the strings of both. Finally, when several input files define the same rule, the result depends on the order of the files, while ANTLR lets the definition of the main grammar win over imported ones.
+
+The restriction to ASCII works in both directions. Removing non-ASCII characters from character classes and wildcards means that only string literals can produce such characters, and the wildcard in a lexer rule never generates a newline. A rule left without alternatives, in contrast, matches one printable ASCII character, which the source grammar may not allow at that point.
+
+In the other direction, the translated grammar also cannot generate some inputs that the ANTLR parser accepts for reasons other than ASCII. The wildcard in a parser rule allows all lexer rules, but not the implicit tokens, which ANTLR includes. The modes \texttt{auto}, \texttt{space}, and \texttt{none} insert a fixed separator, so the translated grammar generates comments only in the mode \texttt{skipped}. Section~\ref{section:eval-completeness} measures for the grammars in grammars-v4 how often a translation fails and how often Nautilus rejects the translated grammar.
 
 \chapter{Evaluation}
 \label{chapter:evaluation}
-\section{Goals \& Research Questions}
-All Evaluation will be made on the basis of the ANTLR to Nautilus conversion.
-\begin{description}
-    \item[RQ1: Grammar Completness] Can babel effectivly transform a representative amount of ANTLR grammars to Nautilus ?
-    \item[RQ2: Grammar Performance] Can the translated Nautilus grammar represent the original ANTLR grammar ? 
-    \item[RQ3: Compairson with ANTLR native fuzzer] How does the performance of the translated Nautilus grammar compare to a ANTLR native fuzzer ?
-\end{description}
+This chapter evaluates Babel on the translation from ANTLR to Nautilus and answers the three research questions from Section~\ref{section:problem-statement}. Section~\ref{section:eval-corpus} describes the corpus of ANTLR grammars that the first two experiments share. Section~\ref{section:eval-completeness} answers RQ1, Section~\ref{section:eval-performance} answers RQ2, and Section~\ref{section:fuzz-comp} answers RQ3.
 
 \section{Corpus and Grammar Units}
 \label{section:eval-corpus}
-The completeness test (Section~\ref{section:eval-completeness}) and the performance test (Section~\ref{section:eval-performance}) use the same corpus, the grammars-v4 repository~\cite{grammars-v4}. This section describes how the test turns the repository into a list of grammar units, because this decision determines which grammars are evaluated. The corpus preparation is part of the \emph{nautilus-antlr-test} project of the Babel repository~\cite{babel-github}.
+The completeness test (Section~\ref{section:eval-completeness}) and the rule coverage test (Section~\ref{section:eval-performance}) use the same corpus, the grammars-v4 repository~\cite{grammars-v4}. This section describes how the test turns the repository into a list of grammar units, because this decision determines which grammars are evaluated. The corpus preparation is part of the \emph{nautilus-antlr-test} project of the Babel repository~\cite{babel-github}.
 
 \subsection{Defining a Grammar Unit}
 The repository states that it contains 355 grammars. This number cannot be reproduced from the repository, and there is no obvious way to count grammars in it. Counting \texttt{.g4} files is wrong, because one grammar often consists of several files, such as a lexer file, a parser file, and imported helper grammars. Counting lexer and parser pairs is wrong as well, because the repository also contains example grammars, copies for other targets, and several versions of the same grammar.
@@ -562,7 +639,9 @@ A grammar unit is a directory that contains a \texttt{desc.xml} and at least one
 \end{quote}
 All files of the directory are passed to Babel together, because imported grammars must be available during the translation.
 
-This definition results in 472 units. The number is higher than the repository's 355 because versions and dialects of a grammar have their own directory and \texttt{desc.xml}, for example the ANTLR grammars in \texttt{v2}, \texttt{v3}, and \texttt{v4}.
+This definition results in 502 units.
+% Counts from the grammars-v4 clone used for the runs of 2026-12-06 (check-grammars-{auto,space,none,skipped}.json).
+% TODO: add the commit hash of that clone; recheck the numbers in Excluded Files (538 copies, 19 directories) on it. The number is higher than the repository's 355 because versions and dialects of a grammar have their own directory and \texttt{desc.xml}, for example the ANTLR grammars in \texttt{v2}, \texttt{v3}, and \texttt{v4}.
 
 \subsection{Excluded Files}
 Defining units by the \texttt{desc.xml} excludes everything that is not a grammar of its own without a list of exceptions. The following files of the repository are not part of any unit:
@@ -582,10 +661,10 @@ Every translation needs a start rule. The test decides on it in two steps:
     \item If the \texttt{desc.xml} has an \texttt{entry-point} property, its value is used, after checking that it names a parser rule of the unit. If it does not, the test falls back to the second step.
     \item Otherwise, the test uses a heuristic. It prefers a parser rule that is not referenced by any other rule and that uses \texttt{EOF}, then any rule that uses \texttt{EOF}, then any unreferenced rule, and finally the first rule of the files. Comments, string literals, character sets, and code blocks in braces are removed before the rules are read, so that code in actions is not mistaken for a rule.
 \end{enumerate}
-Only 84 of the 472 \texttt{desc.xml} files declare an entry point. For the remaining 388 units, the start rule comes from the heuristic, which can be wrong. A wrong start rule does not change the result of the completeness test, because it only needs \emph{a} valid rule. It can, however, lower the rule coverage in the performance test (Section~\ref{section:eval-performance}), because rules that cannot be reached from the chosen start rule are never generated. The result file records the start rule and its source for every unit, so the two groups can be analysed separately.
+Only 85 of the 502 \texttt{desc.xml} files declare an entry point. For the remaining 417 units, the start rule comes from the heuristic, which can be wrong. A wrong start rule does not change the result of the completeness test, because it only needs \emph{a} valid rule. It can, however, lower the rule coverage in the rule coverage test (Section~\ref{section:eval-performance}), because rules that cannot be reached from the chosen start rule are never generated. The result file records the start rule and its source for every unit, so the two groups can be analysed separately.
 
-\section{Grammar Completeness}
-\label{paragraph:eval-completeness}
+\section{Completeness}
+\label{section:eval-completeness}
 \paragraph{Goal}
 This test checks that the translation pipeline is robust. It answers two questions for every grammar in the corpus: does Babel translate it without failing, and does Nautilus accept the generated grammar? The test makes no statement about \emph{how good} a generated grammar is, that is, whether it produces meaningful inputs or reaches all rules of the original. Section~\ref{section:eval-performance} measures this. A grammar passes this test if both of the following hold:
 \begin{enumerate}
@@ -596,43 +675,41 @@ This test checks that the translation pipeline is robust. It answers two questio
 \paragraph{Setup}
 \label{paragraph:eval-completeness-setup}
 The test runs on the corpus of grammar units described in Section~\ref{section:eval-corpus}. This includes the rules for choosing a start symbol.
-% TODO: add the grammars-v4 commit hash and the clone date (a clone on 2026-11-25 was at 2466fca3a966267a25b79def7845a747e539f6bb; verify it is the one used)
-it is implemented in the \emph{nautilus-antlr-test} project of the Babel repository~\cite{babel-github}. For every unit, it runs the following steps and records a status (\emph{ok}, \emph{skipped}, or \emph{error}) with the reason for a failure:
+% TODO: add the grammars-v4 commit hash and the clone date of the runs from 2026-12-06 (502 units). The clone of 2026-11-25
+% (2466fca3a966267a25b79def7845a747e539f6bb) gave the older 472-unit run, so it is probably not the one used.
+It is implemented in the \emph{nautilus-antlr-test} project of the Babel repository~\cite{babel-github}. For every unit, it runs the following steps and records a status (\emph{ok}, \emph{skipped}, or \emph{error}) with the reason for a failure:
 \begin{enumerate}
     \item Determine the start rule, or skip the unit.
-    \item Translate the unit to a Nautilus grammar with Babel, using the default whitespace mode (\texttt{auto}).
-    \item Check the grammar with Nautilus. The grammar fuzzer loads the grammar, generates a single input from it, and exits. No ANTLR tool is involved, so a failure in this step is always a failure of the generated grammar or of Nautilus. The generator uses the same size budget of 10000 nodes as the performance test (Section~\ref{section:eval-performance}). With the default budget of 60 derivation steps, Nautilus cannot derive an input for grammars with deep rule nesting, so the budget has to be raised.
+    \item Translate the unit to a Nautilus grammar with Babel.
+    \item Check the grammar with Nautilus. The grammar fuzzer loads the grammar, generates a single input from it, and exits. No ANTLR tool is involved, so a failure in this step is always a failure of the generated grammar or of Nautilus. The generator uses the same size budget of 10000 nodes as the rule coverage test (Section~\ref{section:eval-performance}). With the default budget of 60 derivation steps, Nautilus cannot derive an input for grammars with deep rule nesting, so the budget has to be raised.
 \end{enumerate}
-The translation step alone can also be run without Nautilus (\texttt{--translate-only}). This isolates failures of Babel from failures of Nautilus. Both variants produce a JSON file with the status of every unit. The result of the full check is stored in the repository as \emph{test-results/check-grammars-v4.json}.
+The test runs once for each of the four separator modes from Section~\ref{section:babel-whitespace}. The mode changes the parser rules of the translated grammar, and the mode \texttt{skipped} also adds references to the skipped and hidden rules, so each mode yields a different grammar that Nautilus must load. The translation step alone can also be run without Nautilus (\texttt{--translate-only}), which isolates failures of Babel from failures of Nautilus. Each run produces a JSON file with the status of every unit, stored in the repository as \texttt{test-results/\allowbreak{}check-grammars-}\textit{mode}\texttt{.json}.
 % TODO: add Babel commit, Nautilus / LibAFL version, and the exact commands (just recipe). Mention the Docker image for reproducibility.
 % Version: bc984327b1b50618b289a4aef03d3a52e1da7db3
 \paragraph{Results}
 \label{subsection:eval-completeness-results}
-Table~\ref{tab:eval-completeness} shows the results. All 472 units were translated by Babel without an error, and Nautilus accepted every generated grammar and generated an input from it.
+Table~\ref{tab:eval-completeness} shows the results for each separator mode. In all four modes, Babel translated all 502 units without an error, and Nautilus loaded every generated grammar and generated an input from it. Since no unit fails in any mode, the choice of the separator does not decide whether Nautilus accepts a translated grammar of this corpus. The start rule of 85 units comes from the \texttt{desc.xml} and that of the other 417 from the heuristic, the same in every mode.
 % TODO: add total runtime / number of parallel jobs
 
 \begin{table}[htbp]
     \centering
-    \begin{tabular}{@{}lr@{}}
+    \begin{tabular}{@{}lrrrr@{}}
         \toprule
-        & \textbf{Units} \\
+        & \texttt{auto} & \texttt{space} & \texttt{none} & \texttt{skipped} \\
         \midrule
-        Grammar units found                          & 472 \\
-        Skipped                                      & 0   \\
-        Tested                                       & 472 \\
-        Translated by Babel and accepted by Nautilus & 472 \\
-        Failed                                       & 0   \\
-        \midrule
-        Start rule from \texttt{desc.xml}            & 84  \\
-        Start rule from the heuristic                & 388 \\
+        Grammar units found                          & 502 & 502 & 502 & 502 \\
+        Skipped                                      & 0   & 0   & 0   & 0   \\
+        Tested                                       & 502 & 502 & 502 & 502 \\
+        Translated by Babel and accepted by Nautilus & 502 & 502 & 502 & 502 \\
+        Failed                                       & 0   & 0   & 0   & 0   \\
         \bottomrule
     \end{tabular}
-    \caption{Results of the completeness test on the grammars-v4 corpus.}
+    \caption{Results of the completeness test on the grammars-v4 corpus, per separator mode.}
     \label{tab:eval-completeness}
 \end{table}
 \newpage
 
-\section{Grammar Performance}
+\section{Rule Coverage}
 \label{section:eval-performance}
 \paragraph{Goal}
 This test is used to verify the quality of generated grammars. This is achived through using the nautilus grammars, generated from the ANTLR grammars in the grammars-v4~\cite{grammars-v4} repository, and using Nautilus to generate a representative number of inputs from these grammars. these are evaluated by how many rules each input covered. A parser rule is counted as covered if the trace of \texttt{antlr4-parse} shows that the parser entered it for at least one input. A lexer rule is counted as covered if the parser consumed at least one of its tokens. Fragment, skipped and hidden-channel rules are not counted. Since rules are also counted for inputs with syntax errors, the metric measures which rules are reached, not whether the generated inputs are valid. The performance is measured by how high the percentage of covered rules, for every grammar and over a average of the whole test set, is. The higher the percentage the better the performance. The time it took for a coverage to be reached is not important in this test as it serves to verify that all rules can be reached by nautilus
@@ -641,15 +718,26 @@ This test is using the \emph{babel/tests/nautilus-antlr-test} project and the a 
 Firstly each grammar from the grammars-v4 repository is translated from ANTLR into Nautilus. the nautilus fuzzer then generates a representative number of seeds for each generated grammar. These seeds are then fed to the antlr-parse tool to determine how much rules each seed visited. by determining how many rules each seed visited a set can be created of all the rules visited by the seeds. This is used to calculate a coverage score for every grammar 
 % TODO: Explain this setup
 \paragraph{Results}
-Figure~\ref{fig:antlr-cov} shows the rule coverage of the $427$ of $472$ grammar units for which a measurement was obtained. The median coverage is $97.4\%$, 311 grammars ($72.8\%$) reach at least $90\%$, and $167$ reach full coverage. The mean is lower ($89.6\%$) because of a small number of low outliers: only $20$ grammars remain below $50\%$. The remaining $45$ units are not shown, as $30$ exceeded the time limit of three hours and $15$ produced no \texttt{antlr4-parse} trace. Even if all of them are counted as $0\%$ coverage, $311$ of $472$ units ($65.9\%$) reach at least $90\%$ and the median is $96.5\%$. Coverage tends to decrease for large grammars: for the $27$ measured grammars with more than $500$ rules, the median is $81.2\%$. Accordingly, the coverage over all rules pooled is $76.3\%$. These results indicate that, for most grammars in the corpus, Nautilus can reach the large majority of rules using the grammar generated by Babel.
+Figure~\ref{fig:antlr-cov} shows the rule coverage in the separator mode \texttt{auto} for the $463$ of $502$ grammar units for which a measurement was obtained. The median coverage is $97.6\%$, $339$ grammars ($73.2\%$) reach at least $90\%$, and $185$ reach full coverage. The mean is lower, at $89.9\%$, because of a small number of low outliers: only $21$ grammars remain below $50\%$. The remaining $39$ units are not shown, since $24$ exceeded the time limit of three hours and $15$ produced no \texttt{antlr4-parse} trace. Even if all of them count as $0\%$ coverage, $339$ of $502$ units ($67.5\%$) reach at least $90\%$, and the median is $96.8\%$. Coverage tends to decrease for large grammars: for the $28$ measured grammars with more than $500$ rules, the median is $80.7\%$. Since these grammars contribute most of the rules, the coverage over the rules of all measured grammars pooled is $76.7\%$.
+% Source: test-results/antlr-1000-seeds-auto-v3.json
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth]{AntlrCoverage1000.png}
-    \caption{Grammar Performance result using the auto space mode}
+    \includegraphics[width=0.8\textwidth]{AntlrCoverageAuto1000New.png}
+    \caption{Rule coverage per grammar unit in the separator mode \texttt{auto}.}
     \label{fig:antlr-cov}
 \end{figure}
 
-\section{Compairson with ANTLR native fuzzer}
+In the mode \texttt{skipped}, a measurement was obtained for $483$ units, since only $5$ exceeded the time limit and $14$ produced no trace. Figure~\ref{fig:antlr-cov-skipped} shows that the coverage is lower than in \texttt{auto}. The median is $93.1\%$ and the mean $82.4\%$, $272$ grammars ($56.3\%$) reach at least $90\%$, $165$ reach full coverage, and $58$ remain below $50\%$. The difference is largest for large grammars: for the $28$ grammars with more than $500$ rules, the median drops to $34.2\%$, and the pooled coverage drops to $55.1\%$. Of the $460$ units that were measured in both modes, $178$ reach a higher coverage in \texttt{auto}, $22$ in \texttt{skipped}, and $260$ the same coverage in both. These results indicate that, for most grammars in the corpus, Nautilus can reach the large majority of rules with the grammar generated by Babel, and that the mode \texttt{auto} reaches more rules than \texttt{skipped}.
+% Source: test-results/antlr-1000-seeds-skipped-v3.json
+% TODO: there are no 502-unit coverage runs for the modes space and none (antlr-1000-seeds-forced-space.json uses the old 472-unit corpus).
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{AntlrCoverageSkipped1000New.png}
+    \caption{Rule coverage per grammar unit in the separator mode \texttt{skipped}.}
+    \label{fig:antlr-cov-skipped}
+\end{figure}
+
+\section{Fuzzing Performance}
 \label{section:fuzz-comp}
 \paragraph{Goal}
 This test serves to evaluate the performance of a generated nautilus grammar against the AFL++ greybox version of grammarinator \ref{section:grammarinator}
@@ -674,8 +762,12 @@ The results indicate that over a run of 48 hours greybox grammarinator with AFL+
 
 \chapter{Discussion}
 \label{chapter:discussion}
-The result of the Grammar Performance shows that Babel is robust on real-world grammars. It handles the full range of ANTLR features found in grammars-v4 without crashing, and the generated grammars are well-formed Nautilus grammars. It does not show that the generated grammars are faithful to their sources. A grammar passes this test even if Babel had to leave parts of it empty, for example rules that depend on actions or predicates . Section~\ref{section:eval-performance} evaluates the quality of the grammars. \\
-Due to antlr-parse a rule is only recognized when there is a whitespace between nonterminals. The initial antlr encoder babel implementation did not use this approach of forced whitespaces instead it used the "skipped" mode. This lead to almost no coverage over the grammars-v4 corpus thus the "auto" mode was added akin to the whitespace serializer in grammarinator \cite{grammarinator-github}. While fuzzing the SQLite target it did not seem to make a difference if the auto or the whitespace mode was used % TODO: This is currently unverified
+The completeness test in Section~\ref{section:eval-completeness} shows that Babel is robust on real-world grammars. It handles the full range of ANTLR features found in grammars-v4 without crashing, and the generated grammars are well-formed Nautilus grammars. It does not show that the generated grammars are faithful to their sources. A grammar passes this test even if Babel had to leave parts of it empty, for example rules that depend on actions or predicates . Section~\ref{section:eval-performance} evaluates the quality of the grammars. \\
+The separator mode changes the rule coverage considerably. Section~\ref{section:eval-performance} reports a median coverage of $97.6\%$ in the mode \texttt{auto} and of $93.1\%$ in the mode \texttt{skipped}, and for the grammars with more than $500$ rules the medians differ more, at $80.7\%$ and $34.2\%$. The mode \texttt{skipped} generates the skipped and hidden tokens themselves, which is closer to the inputs that ANTLR reads, but it can also generate a line comment without the newline that ends it. The lexer then reads the tokens after the comment, up to the next newline, as part of the comment, and the parser never receives them. The mode \texttt{auto} avoids this, since it inserts only a fixed newline or space, similar to the whitespace serializer of Grammarinator~\cite{grammarinator-github}. Babel therefore uses \texttt{auto} as its default mode.
+% TODO (verify): that line comments cause most of the gap, e.g. by checking whether the grammars that lose most
+% coverage in skipped have a skipped line-comment rule.
+While fuzzing SQLite, the choice between \texttt{auto} and \texttt{space} made no visible difference.
+% TODO: this is currently unverified.
 \chapter{Related Work}
 \label{chapter:related-work}
 

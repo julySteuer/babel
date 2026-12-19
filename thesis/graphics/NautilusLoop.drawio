@@ -1,0 +1,73 @@
+<mxfile host="65bd71144e">
+    <diagram id="nautilus-loop" name="Page-1">
+        <mxGraphModel dx="1200" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="grammar" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Grammar" vertex="1">
+                    <mxGeometry height="60" width="110" x="40" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="generate" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Generate tree" vertex="1">
+                    <mxGeometry height="60" width="110" x="200" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="unparse" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Unparse tree" vertex="1">
+                    <mxGeometry height="60" width="110" x="360" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="execute" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Execute&lt;br&gt;instrumented target" vertex="1">
+                    <mxGeometry height="60" width="130" x="520" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="decision" parent="1" style="rhombus;whiteSpace=wrap;html=1;shapeInside=1;" value="New coverage?" vertex="1">
+                    <mxGeometry height="90" width="140" x="700" y="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="discard" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Discard input" vertex="1">
+                    <mxGeometry height="60" width="110" x="890" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="queue" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Queue" vertex="1">
+                    <mxGeometry height="60" width="110" x="715" y="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="mutate" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Mutate tree" vertex="1">
+                    <mxGeometry height="60" width="110" x="360" y="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" edge="1" parent="1" source="grammar" target="generate" style="edgeStyle=none;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" edge="1" parent="1" source="generate" target="unparse" style="edgeStyle=none;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" edge="1" parent="1" source="unparse" target="execute" style="edgeStyle=none;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" edge="1" parent="1" source="execute" target="decision" style="edgeStyle=none;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5" edge="1" parent="1" source="decision" target="discard" style="edgeStyle=none;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5l" connectable="0" parent="e5" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="no" vertex="1">
+                    <mxGeometry relative="1" x="-0.1" y="10" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e6" edge="1" parent="1" source="decision" target="queue" style="edgeStyle=none;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6l" connectable="0" parent="e6" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="yes" vertex="1">
+                    <mxGeometry relative="1" x="-0.1" y="15" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e7" edge="1" parent="1" source="queue" target="mutate" style="edgeStyle=none;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e7l" connectable="0" parent="e7" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="select tree" vertex="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e8" edge="1" parent="1" source="mutate" target="unparse" style="edgeStyle=none;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

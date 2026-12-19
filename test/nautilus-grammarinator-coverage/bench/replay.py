@@ -100,24 +100,16 @@ def summarize(cov_bin: Path, sources: list[str], profile: Path) -> dict[str, tup
 summarize.warned = False
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("target", help="name of a folder in targets/")
-    parser.add_argument("fuzzer", choices=["nautilus", "grammarinator"])
-    parser.add_argument("trial", type=Path)
-    parser.add_argument("duration", type=float, help="length of the fuzzing run in seconds")
-    args = parser.parse_args()
-
-    trial = args.trial.resolve()
-    build = ROOT / "build" / args.target
+def measure(target: str, inputs: list[tuple[float, Path]], times: list[float]) -> list[dict]:
+    """Replays (time found, file) pairs and returns the cumulative coverage at each of the given times. Also used by
+    ../aflpp-seed-quality/bench/replay.py."""
+    build = ROOT / "build" / target
     cov_bin = build / "cov"
     sources = (build / "cov-sources.txt").read_text().split()
-    load = nautilus_inputs if args.fuzzer == "nautilus" else grammarinator_inputs
-    inputs = sorted(load(trial), key=lambda i: (i[0], i[1].name))
+    inputs = sorted(inputs, key=lambda i: (i[0], i[1].name))
     if not inputs:
         sys.exit("no inputs to replay")
 
-    times = checkpoints(args.duration)
     rows, done, failed, current = [], 0, 0, None
     with tempfile.TemporaryDirectory(prefix="replay-") as tmp:
         tmp_path = Path(tmp)
@@ -152,14 +144,32 @@ def main() -> None:
 
     if not rows:
         sys.exit("replaying produced no coverage profile")
-    partial = trial / "replay.csv.tmp"
+    print(f"[replay] done: {len(inputs)} inputs, {failed} did not finish, "
+          f"{rows[-1]['branches_covered']}/{rows[-1]['branches_total']} branches")
+    return rows
+
+
+def write_csv(rows: list[dict], path: Path) -> None:
+    partial = path.with_name(path.name + ".tmp")
     with partial.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    partial.replace(trial / "replay.csv")
-    print(f"[replay] done: {len(inputs)} inputs, {failed} did not finish, "
-          f"{rows[-1]['branches_covered']}/{rows[-1]['branches_total']} branches")
+    partial.replace(path)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("target", help="name of a folder in targets/")
+    parser.add_argument("fuzzer", choices=["nautilus", "grammarinator"])
+    parser.add_argument("trial", type=Path)
+    parser.add_argument("duration", type=float, help="length of the fuzzing run in seconds")
+    args = parser.parse_args()
+
+    trial = args.trial.resolve()
+    load = nautilus_inputs if args.fuzzer == "nautilus" else grammarinator_inputs
+    rows = measure(args.target, load(trial), checkpoints(args.duration))
+    write_csv(rows, trial / "replay.csv")
 
 
 if __name__ == "__main__":

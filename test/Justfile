@@ -14,3 +14,12 @@ test_check_grammars_v4:
 
 test_translate_grammars_v4:
     uv run nautilus-antlr-test --translate-only
+
+# Seed quality: seeds from Nautilus (LibAFL) and from Grammarinator's blackbox generator, then plain AFL++ from each
+# against a target of nautilus-grammarinator-coverage/targets (see aflpp-seed-quality/Justfile). limit: 30m, 12h, inf, ...
+test_aflpp_seed_quality target limit='1h':
+    just --justfile '{{just_dir}}/aflpp-seed-quality/Justfile' run {{target}} {{limit}}
+
+# The same as repeated, CPU-pinned docker trials with llvm-cov replay and statistics (see aflpp-seed-quality/bench)
+bench_aflpp_seed_quality runs='10' duration='24h' targets='all':
+    RUNS={{runs}} DURATION={{duration}} TARGETS='{{targets}}' '{{just_dir}}/aflpp-seed-quality/bench/run_benchmark.sh'

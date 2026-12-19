@@ -13,3 +13,5 @@ test/nautilus-grammarinator-coverage/out
 test/nautilus-grammarinator-coverage/out-docker
 test-results
 test/nautilus-grammarinator-coverage/results
+test/aflpp-seed-quality/out
+test/aflpp-seed-quality/results
