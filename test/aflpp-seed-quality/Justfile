@@ -1,0 +1,101 @@
+# Seed quality for AFL++: generate seeds with Nautilus (LibAFL's generator, babel-translated grammar) and with
+# Grammarinator's blackbox generator (original ANTLR grammar), then fuzz the same instrumented target with plain AFL++
+# (its own havoc mutations, no grammar mutator) from each seed set. How far AFL++ gets from a seed set says how good the
+# seeds are. Every recipe takes the name of a folder in ../nautilus-grammarinator-coverage/targets/:
+#
+#   just run json 1h      both seed sets, one AFL++ run from each (in parallel), and a plot
+#
+# Targets, harnesses, grammars and tools are those of the coverage test (../nautilus-grammarinator-coverage), whose
+# build/ is reused. Seeds per generator: SEEDS (default 1000), raw, without deduplication or afl-cmin.
+# Results: out/<target>/<seeder>/ with seeds/, afl/ (AFL++ output dir), afl.csv (step=execs, edges, seconds), afl-plot/.
+# For repeated trials with llvm-cov replay see bench/run_benchmark.sh.
+root    := justfile_directory()
+ngc     := root / '..' / 'nautilus-grammarinator-coverage'
+build   := ngc / 'build'
+afl     := env('AFL_DIR', build / 'aflpp')  # same AFL++ as the coverage test
+nautgen := ngc / 'target' / 'release' / 'nautilus-generate'
+seeds   := env('SEEDS', '1000')
+
+llvm_bin := env('LLVM_BIN', if os() == 'macos' { '/opt/homebrew/opt/llvm/bin' } else { '' })
+llvm     := if llvm_bin == '' { '' } else { llvm_bin + ':' }
+gnu_bin := env('GNU_BIN', if os() == 'macos' { '/opt/homebrew/opt/findutils/libexec/gnubin:/opt/homebrew/opt/coreutils/libexec/gnubin' } else { '' })
+gnu     := if gnu_bin == '' { '' } else { gnu_bin + ':' }
+
+# names of all targets
+targets:
+    @ls {{ngc}}/targets
+
+# everything both seed generators and AFL++ need for one target: AFL++ harness, Grammarinator's C++ generator,
+# the babel-translated Nautilus grammar and the Nautilus seed generator (built with the coverage test's fuzzer)
+build target:
+    just --justfile '{{ngc}}/Justfile' build {{target}}
+
+# SEEDS fresh seeds of one generator (nautilus or grammarinator) -> out/<target>/<seeder>/seeds
+seeds target seeder:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source '{{ngc}}/targets/{{target}}/target.sh'
+    dir='{{build}}/{{target}}' out='{{root}}/out/{{target}}/{{seeder}}/seeds'
+    rm -rf "$out"; mkdir -p "$out"
+    case '{{seeder}}' in
+      # the generator of Nautilus' generation stage, with the fuzzer's tree depth
+      nautilus) '{{nautgen}}' "$dir/nautilus.py" '{{seeds}}' "$out" "$EXT" ;;
+      # the same limits as the seeds of the coverage test's Grammarinator run (-d 20: unlimited depth segfaults;
+      # TOKENS keeps the inputs below AFL++'s 1 MB)
+      grammarinator) "$dir/cxx/bin/grammarinator-generate-{{target}}" -d 20 --max-tokens "$TOKENS" -n '{{seeds}}' -o "$out/%d.$EXT" ;;
+      *) echo "unknown seeder {{seeder}} (nautilus or grammarinator)" >&2; exit 1 ;;
+    esac
+    echo "{{seeder}}: $(find "$out" -type f | wc -l) seeds, $(du -sk "$out" | cut -f1) KiB"
+
+# plain AFL++ from out/<target>/<seeder>/seeds. limit: seconds (`600`), time (`30m`, `12h`, `3d`) or `inf` (until Ctrl-C).
+fuzz target seeder limit:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out='{{root}}/out/{{target}}/{{seeder}}'
+    [ -n "$(ls -A "$out/seeds" 2>/dev/null)" ] || { echo "no seeds in $out/seeds: run just seeds {{target}} {{seeder}}" >&2; exit 1; }
+    rm -rf "$out/afl" "$out/afl-plot"
+    l='{{limit}}'; case $l in inf) v="";; *s) v="-V ${l%s}";; *m) v="-V $((${l%m}*60))";; *h) v="-V $((${l%h}*3600))";; *d) v="-V $((${l%d}*86400))";; *) v="-V $l";; esac
+    # AFL_IGNORE_SEED_PROBLEMS: a seed that crashes or times out is skipped instead of stopping AFL++
+    AFL_SKIP_CPUFREQ=1 AFL_NO_AFFINITY=1 AFL_NO_UI=1 AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 AFL_IGNORE_SEED_PROBLEMS=1 \
+      '{{afl}}/afl-fuzz' -i "$out/seeds" -o "$out/afl" $v -t 2000 -- '{{build}}/{{target}}/harness-afl' @@ || true
+
+# CSV and afl-plot graphs from an existing out/<target>/<seeder>/afl
+report target seeder:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out='{{root}}/out/{{target}}/{{seeder}}'
+    awk -F', ' 'BEGIN{print "step,edges,seconds"} !/^#/{print $12 "," $13 "," $1}' "$out/afl/default/plot_data" > "$out/afl.csv"
+    # only graphs: a failure here must not fail the run
+    PATH='{{gnu}}{{afl}}':$PATH '{{afl}}/afl-plot' "$out/afl/default" "$out/afl-plot" || true
+
+# Both seed sets, then AFL++ from each in parallel (until Ctrl-C by default, or give e.g. 12h), report and plot.
+# Ctrl-C stops both cleanly.
+run target limit='inf': (build target) (seeds target 'nautilus') (seeds target 'grammarinator')
+    #!/usr/bin/env bash
+    set -m   # job control: background jobs keep SIGINT enabled and get their own process groups
+    just fuzz {{target}} nautilus {{limit}} &
+    nautilus=$!
+    just fuzz {{target}} grammarinator {{limit}} &
+    grammarinator=$!
+    trap 'kill -INT %1 %2 2>/dev/null' INT TERM
+    failed=0
+    for job in nautilus:$nautilus grammarinator:$grammarinator; do
+      pid=${job#*:}
+      # wait returns early when Ctrl-C hits, so repeat until the job is gone (works with the bash 3.2 of macOS)
+      while true; do wait $pid; status=$?; kill -0 $pid 2>/dev/null || break; done
+      [ $status = 0 ] || [ $status = 130 ] || { echo "${job%:*} failed (exit $status)" >&2; failed=1; }
+    done
+    trap - INT TERM
+    [ $failed = 0 ] || exit 1
+    just report {{target}} nautilus
+    just report {{target}} grammarinator
+    just plot {{target}}
+
+# AFL++ edge counts of both runs -> out/<target>/edges.png and edges-time.png (needs gnuplot)
+plot target:
+    gnuplot -e "target='{{target}}'; nautilus='{{root}}/out/{{target}}/nautilus/afl.csv'; grammarinator='{{root}}/out/{{target}}/grammarinator/afl.csv'; output='{{root}}/out/{{target}}/edges.png'; output_time='{{root}}/out/{{target}}/edges-time.png'" {{root}}/plot.gp
+
+# llvm-cov coverage of the seeds alone and of the whole AFL++ queue, over time -> out/<target>/<seeder>/{seeds,replay}.csv
+# (needs the llvm-cov build: `just --justfile ../nautilus-grammarinator-coverage/Justfile covbin <target>`)
+replay target seeder duration:
+    PATH='{{llvm}}'$PATH python3 '{{root}}/bench/replay.py' {{target}} {{seeder}} '{{root}}/out/{{target}}' {{duration}}
