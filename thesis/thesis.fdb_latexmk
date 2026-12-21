@@ -1,14 +1,14 @@
 # Fdb version 4
-["bibtex thesis"] 1797675217.1354 "thesis.aux" "thesis.bbl" "thesis" 1797677070.8409 0
-  "./bibliography.bib" 1797526601.20689 5975 e43b2639f25b454bae77f6ebe38121fb ""
+["bibtex thesis"] 1797870354.74505 "thesis.aux" "thesis.bbl" "thesis" 1797870455.82742 0
+  "./bibliography.bib" 1797801144.3881 6583 083dccaaebde7c1455281a1935bbded3 ""
   "/usr/local/texlive/2026basic/texmf-dist/bibtex/bst/natbib/plainnat.bst" 1233624470 26816 ffe5423d2019860bad9f54bc402fac15 ""
-  "thesis.aux" 1797677070.51288 20087 c8994b9a974bd0443974443f1f8eb366 "pdflatex"
+  "thesis.aux" 1797870455.28449 20246 203de6e9aaffec71371025bddb60aab7 "pdflatex"
   (generated)
   "thesis.bbl"
   "thesis.blg"
   (rewritten before read)
-["pdflatex"] 1797677065.99646 "/Users/julian/Documents/dev/uni/bachelorarbeit/babel/thesis/thesis.tex" "thesis.pdf" "thesis" 1797677070.84112 0
-  "/Users/julian/Documents/dev/uni/bachelorarbeit/babel/thesis/thesis.tex" 1797677065.67917 85406 d30b2c5bcaf0c28e0446afbc129234e3 ""
+["pdflatex"] 1797870450.28436 "/Users/julian/Documents/dev/uni/bachelorarbeit/babel/thesis/thesis.tex" "thesis.pdf" "thesis" 1797870455.82771 0
+  "/Users/julian/Documents/dev/uni/bachelorarbeit/babel/thesis/thesis.tex" 1797870450.06351 85364 fa3d6c83e539c7f5956fa75036ef3a86 ""
   "/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-0.enc" 1558214095 7631 5169ff1acd97ff1c4ab83563c99f96f4 ""
   "/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/inconsolata/i4-ts1.enc" 1455745497 9446 fe5580ca6042a44427f18d450942e7d0 ""
   "/usr/local/texlive/2026basic/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -157,13 +157,14 @@
   "images/MultiPassCompiler.png" 1795624189.95633 38168 818575a81cdefd4f7cd9a7fda5ba036e ""
   "images/NautGrammarinatorEdgesExecutions.png" 1796054615.25783 45716 b345e4bf5dd6bccca44e6aea63571acb ""
   "images/NautGrammarinatorEdgesTimeLog.png" 1796059467.41126 94830 76a7efdb845eef2fee2bc5c4c64e382f ""
+  "images/NautilusLoop.png" 1797870284.60799 32634 0b7d3d3d91287c620decb11437ec1bb9 ""
   "images/sigillum.png" 1795623875.5008 320585 57131ef3bcfba901e575bf6769aac43e ""
   "plai.cls" 1795623875.50154 4474 b44d8041c76823d87c8ef54aeb254f4d ""
-  "thesis.aux" 1797677070.51288 20087 c8994b9a974bd0443974443f1f8eb366 "pdflatex"
-  "thesis.bbl" 1797675217.22165 5278 8feab48ee6b609e654015e63b5bf0897 "bibtex thesis"
-  "thesis.out" 1797677070.51503 4697 8e25cb1af68fc6088ed15bc57f04c9c6 "pdflatex"
-  "thesis.tex" 1797677065.67917 85406 d30b2c5bcaf0c28e0446afbc129234e3 ""
-  "thesis.toc" 1797677070.51532 4242 6bf789bc989fd7a93f35eff968cd121b "pdflatex"
+  "thesis.aux" 1797870455.28449 20246 203de6e9aaffec71371025bddb60aab7 "pdflatex"
+  "thesis.bbl" 1797870354.85234 5850 0b66d794280301f980a6bc44d796dec1 "bibtex thesis"
+  "thesis.out" 1797870455.28654 4697 8e25cb1af68fc6088ed15bc57f04c9c6 "pdflatex"
+  "thesis.tex" 1797870450.06351 85364 fa3d6c83e539c7f5956fa75036ef3a86 ""
+  "thesis.toc" 1797870455.28683 4242 6bf789bc989fd7a93f35eff968cd121b "pdflatex"
   (generated)
   "thesis.aux"
   "thesis.log"

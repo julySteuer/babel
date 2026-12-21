@@ -1,4 +1,4 @@
-\begin{thebibliography}{18}
+\begin{thebibliography}{20}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -50,6 +50,13 @@ Cornelius Aschermann, Tommaso Frassetto, Thorsten Holz, Patrick Jauernig, Ahmad-
 \newblock {NAUTILUS}: Fishing for deep bugs with grammars.
 \newblock In \emph{Proc. Network and Distributed System Security Symp. (NDSS)}. Internet Society, 2019.
 \newblock URL \url{https://www.ndss-symposium.org/ndss-paper/nautilus-fishing-for-deep-bugs-with-grammars/}.
+
+\bibitem[{djuricmilan}(2024)]{nautilus-issue-62}
+{djuricmilan}.
+\newblock Regex mutator panics when producing u32 values above char::max.
+\newblock GitHub issue \#62, nautilus-fuzz/nautilus, 2024.
+\newblock URL \url{https://github.com/nautilus-fuzz/nautilus/issues/62}.
+\newblock Accessed: 2026-12-20.
 
 \bibitem[Fioraldi et~al.(2022)Fioraldi, Maier, Zhang, and Balzarotti]{fioraldi22-libafl}
 Andrea Fioraldi, Dominik~Christian Maier, Dongjia Zhang, and Davide Balzarotti.
@@ -113,5 +120,12 @@ Julian Steuer.
 \newblock ISBN 978-1-936213-36-8.
 \newblock URL \url{https://www.unicode.org/versions/Unicode18.0.0/}.
 \newblock Accessed: 2026-12-17.
+
+\bibitem[{z2-2z}(2022)]{nautilus-issue-19}
+{z2-2z}.
+\newblock Bug in regex\_mutator unicode generation.
+\newblock GitHub issue \#19, nautilus-fuzz/nautilus, 2022.
+\newblock URL \url{https://github.com/nautilus-fuzz/nautilus/issues/19}.
+\newblock Accessed: 2026-12-20.
 
 \end{thebibliography}

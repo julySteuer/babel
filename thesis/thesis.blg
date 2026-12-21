@@ -15,45 +15,45 @@ Warning--empty year in grammarinator-github
 Warning--empty year in libafl-github
 Warning--empty year in nautilus-github
 Warning--empty year in sqlite
-You've used 18 entries,
+You've used 20 entries,
             2773 wiz_defined-function locations,
-            687 strings with 7816 characters,
-and the built_in function-call counts, 7198 in all, are:
-= -- 717
-> -- 260
-< -- 10
-+ -- 97
-- -- 78
-* -- 494
-:= -- 956
-add.period$ -- 81
-call.type$ -- 18
-change.case$ -- 81
-chr.to.int$ -- 17
-cite$ -- 54
-duplicate$ -- 377
-empty$ -- 718
-format.name$ -- 96
-if$ -- 1650
+            699 strings with 8180 characters,
+and the built_in function-call counts, 7832 in all, are:
+= -- 779
+> -- 280
+< -- 12
++ -- 105
+- -- 84
+* -- 524
+:= -- 1056
+add.period$ -- 91
+call.type$ -- 20
+change.case$ -- 89
+chr.to.int$ -- 19
+cite$ -- 58
+duplicate$ -- 407
+empty$ -- 782
+format.name$ -- 104
+if$ -- 1788
 int.to.chr$ -- 2
 int.to.str$ -- 1
 missing$ -- 10
-newline$ -- 117
-num.names$ -- 40
-pop$ -- 235
+newline$ -- 131
+num.names$ -- 48
+pop$ -- 257
 preamble$ -- 1
-purify$ -- 64
+purify$ -- 70
 quote$ -- 0
-skip$ -- 279
+skip$ -- 303
 stack$ -- 0
-substring$ -- 162
-swap$ -- 62
+substring$ -- 166
+swap$ -- 64
 text.length$ -- 4
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 193
+type$ -- 215
 warning$ -- 12
-while$ -- 42
+while$ -- 48
 width$ -- 0
-write$ -- 270
+write$ -- 302
 (There were 12 warnings)

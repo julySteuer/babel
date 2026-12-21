@@ -394,11 +394,7 @@ The original implementation by the authors is a \emph{standalone} fuzzer, which 
 \begin{figure}[H]
     \centering
     % Source: graphics/NautilusLoop.drawio, exported as PDF (cropped) to images/NautilusLoop.pdf
-    \IfFileExists{images/NautilusLoop.pdf}{%
-        \includegraphics[width=\textwidth]{NautilusLoop.pdf}%
-    }{%
-        \fbox{\parbox{0.8\textwidth}{\centering Export \texttt{graphics/NautilusLoop.drawio} to \texttt{images/NautilusLoop.pdf}}}%
-    }
+    \includegraphics[width=0.95\textwidth]{NautilusLoop.png}
     \caption{The fuzzing loop of Nautilus. Each input is kept as a derivation tree and only unparsed into bytes to execute the target.}
     \label{fig:nautilus-loop}
 \end{figure}
@@ -551,8 +547,7 @@ The code generation writes each alternative as one call to \texttt{ctx.rule} or 
 
 \paragraph{Restriction to ASCII.}
 \label{subsection:babel-ascii}
-The regular expression generator of Nautilus in LibAFL~\cite{libafl-github} handles only character ranges within ASCII and stops with an error for any other range. The decoder therefore restricts every character class and the wildcard to ASCII. It rewrites a class that reaches beyond ASCII into a class of its ASCII members, and it replaces the wildcard with a class of all ASCII characters except the newline. It also rewrites classes that ANTLR and the regular expression syntax of Nautilus read differently, such as classes with Unicode properties like \verb|\p{L}|. An alternative that uses a class without any ASCII member is removed. If this leaves a rule without alternatives, the decoder gives the rule one alternative that matches a single printable ASCII character, since Nautilus needs at least one alternative per rule and other rules may still refer to it. String literals keep their non-ASCII characters.
-% TODO: cite LibAFL 0.16.1, regex_mutator::append_unicode_range (or an issue) for this behaviour.
+The regular expression generator of Nautilus in LibAFL~\cite{libafl-github} handles only character ranges within ASCII and stops with an error for any other range. It reads the UTF-8 bytes of a range boundary as an integer instead of its code point, which is correct only for ASCII. This bug was reported for the original Nautilus~\cite{nautilus-issue-19, nautilus-issue-62} and is still present in LibAFL~0.16. The decoder therefore restricts every character class and the wildcard to ASCII. It rewrites a class that reaches beyond ASCII into a class of its ASCII members, and it replaces the wildcard with a class of all ASCII characters except the newline. It also rewrites classes that ANTLR and the regular expression syntax of Nautilus read differently, such as classes with Unicode properties like \verb|\p{L}|. An alternative that uses a class without any ASCII member is removed. If this leaves a rule without alternatives, the decoder gives the rule one alternative that matches a single printable ASCII character, since Nautilus needs at least one alternative per rule and other rules may still refer to it. String literals keep their non-ASCII characters.
 % TODO: state why the wildcard excludes the newline.
 
 \section{Example Translation}
