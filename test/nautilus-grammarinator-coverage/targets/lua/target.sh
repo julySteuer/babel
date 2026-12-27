@@ -1,4 +1,4 @@
-# Settings of the Lua target (Lua 5.4 compiler front end), sourced by the Justfile. See targets/sqlite/target.sh for the fields.
+# Settings of the Lua target (Lua 5.4 compiler and virtual machine), sourced by the Justfile. See targets/sqlite/target.sh for the fields.
 G4_REV=87a918f83e312505db4dd3576a0c1569537ab239
 GRAMMARS="lua/LuaLexer.g4 lua/LuaParser.g4"
 START=start_
@@ -7,7 +7,7 @@ SERIALIZER=SimpleSpaceSerializer # tokens like `local x` need a separator
 WHITESPACE=auto
 TOKENS=1500
 EXT=lua
-# the whole core without lua.c/luac.c: the harness only compiles chunks, so lvm.c, ltable.c, ... stay mostly uncovered for both fuzzers
+# the whole core without lua.c/luac.c: the harness compiles and runs each chunk. The standard libraries (lstrlib.c, ...) are not part of the target
 SOURCES="src/lapi.c src/lauxlib.c src/lcode.c src/lctype.c src/ldebug.c src/ldo.c src/ldump.c src/lfunc.c src/lgc.c
          src/llex.c src/lmem.c src/lobject.c src/lopcodes.c src/lparser.c src/lstate.c src/lstring.c src/ltable.c
          src/ltm.c src/lundump.c src/lvm.c src/lzio.c"

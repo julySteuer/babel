@@ -1,0 +1,12 @@
+# Rebuilds only the harness of one target (fuzzing and llvm-cov binaries) on top of an existing benchmark image. Fuzzers,
+# grammars and target sources stay exactly those of the base image. The build context is the target's folder:
+#
+#   podman build -f bench/Dockerfile.harness --build-arg TARGET=lua -t babel-bench-lua-vm targets/lua
+#
+# Then start run_benchmark.sh with SKIP_BUILD=1 IMAGE=babel-bench-lua-vm.
+ARG BASE=localhost/babel-bench
+FROM ${BASE}
+ARG TARGET
+COPY harness.c target.sh targets/${TARGET}/
+RUN rm build/${TARGET}/harness-afl build/${TARGET}/cov && just harness-afl ${TARGET} && just covbin ${TARGET} \
+    && test -x build/${TARGET}/harness-afl && test -x build/${TARGET}/cov

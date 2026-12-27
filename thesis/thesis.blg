@@ -1,59 +1,60 @@
 This is BibTeX, Version 0.99e (TeX Live 2026)
 Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: thesis.aux
-The style file: plainnat.bst
+The style file: IEEEtranN.bst
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated wiz_functions (elt_size=4) to 6000 items from 3000.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
 Database file #1: bibliography.bib
-Warning--to sort, need author or key in sqlite
-Warning--to sort, need author or key in antlr-lex-rules
-Warning--to sort, need author or key in libafl-github
-Warning--to sort, need author or key in nautilus-github
-Warning--to sort, need author or key in antlr-gram-v4
-Warning--to sort, need author or key in grammarinator-github
-Warning--empty year in antlr-gram-v4
-Warning--empty year in antlr-lex-rules
-Warning--empty year in grammarinator-github
-Warning--empty year in libafl-github
-Warning--empty year in nautilus-github
-Warning--empty year in sqlite
-You've used 20 entries,
-            2773 wiz_defined-function locations,
-            699 strings with 8180 characters,
-and the built_in function-call counts, 7832 in all, are:
-= -- 779
-> -- 280
-< -- 12
-+ -- 105
-- -- 84
-* -- 524
-:= -- 1056
-add.period$ -- 91
-call.type$ -- 20
-change.case$ -- 89
-chr.to.int$ -- 19
-cite$ -- 58
-duplicate$ -- 407
-empty$ -- 782
-format.name$ -- 104
-if$ -- 1788
-int.to.chr$ -- 2
-int.to.str$ -- 1
-missing$ -- 10
-newline$ -- 131
+-- IEEEtranN.bst version 1.14 (2015/08/26) by Michael Shell.
+-- http://www.michaelshell.org/tex/ieeetran/bibtex/
+-- See the "IEEEtran_bst_HOWTO.pdf" manual for usage information.
+** Natbib version - not for normal IEEE work.
+Reallocated glb_str_ptr (elt_size=4) to 20 items from 10.
+Reallocated global_strs (elt_size=200001) to 20 items from 10.
+Reallocated glb_str_end (elt_size=4) to 20 items from 10.
+
+Done.
+You've used 25 entries,
+            4855 wiz_defined-function locations,
+            1073 strings with 12462 characters,
+and the built_in function-call counts, 17750 in all, are:
+= -- 1570
+> -- 406
+< -- 71
++ -- 216
+- -- 94
+* -- 980
+:= -- 2758
+add.period$ -- 59
+call.type$ -- 25
+change.case$ -- 59
+chr.to.int$ -- 182
+cite$ -- 32
+duplicate$ -- 1236
+empty$ -- 1501
+format.name$ -- 132
+if$ -- 3991
+int.to.chr$ -- 3
+int.to.str$ -- 26
+missing$ -- 221
+newline$ -- 133
 num.names$ -- 48
-pop$ -- 257
+pop$ -- 691
 preamble$ -- 1
-purify$ -- 70
-quote$ -- 0
-skip$ -- 303
+purify$ -- 25
+quote$ -- 2
+skip$ -- 1284
 stack$ -- 0
-substring$ -- 166
-swap$ -- 64
-text.length$ -- 4
+substring$ -- 471
+swap$ -- 752
+text.length$ -- 9
 text.prefix$ -- 0
-top$ -- 0
-type$ -- 215
-warning$ -- 12
-while$ -- 48
+top$ -- 6
+type$ -- 380
+warning$ -- 0
+while$ -- 60
 width$ -- 0
-write$ -- 302
-(There were 12 warnings)
+write$ -- 326
