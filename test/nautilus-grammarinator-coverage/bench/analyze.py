@@ -3,7 +3,7 @@
     python3 bench/analyze.py <results-dir>
 
 Writes into <results-dir>/<target>/analysis:
-  <metric>-over-time.png   median and middle 50% of the trials, logarithmic time axis
+  <metric>-over-time.png   median and range (minimum to maximum) of the trials, logarithmic time axis
   <metric>-final.png       every trial's final value
   final.csv                one row per trial
   stats.txt                medians, two-sided Mann-Whitney U test and Vargha-Delaney A12 (only with at least 2 trials per fuzzer)
@@ -45,8 +45,8 @@ def a12(first: list[float], second: list[float]) -> float:
     return wins / (len(first) * len(second))
 
 
-def plot_over_time(trials: dict, target: str, metric: str, output: Path) -> None:
-    figure, axes = plt.subplots(figsize=(10, 5))
+def draw_over_time(axes, trials: dict, metric: str, linewidth: float = 2) -> None:
+    """Median (line) and range (shaded) of the trials of each fuzzer. Also used by plot_overview.py."""
     for fuzzer, runs in trials.items():
         if not runs:
             continue
@@ -60,13 +60,17 @@ def plot_over_time(trials: dict, target: str, metric: str, output: Path) -> None
         values = np.array(values)
         complete = ~np.isnan(values).any(axis=0)  # a median over only some of the trials would jump
         x, y = np.array(times)[complete], values[:, complete]
-        axes.step(x, np.median(y, axis=0), where="post", color=color, linewidth=2, label=f"{label} (n = {len(runs)})")
-        axes.fill_between(x, np.percentile(y, 25, axis=0), np.percentile(y, 75, axis=0), step="post",
-                          color=color, alpha=0.2, linewidth=0)
+        axes.step(x, np.median(y, axis=0), where="post", color=color, linewidth=linewidth, label=f"{label} (n = {len(runs)})")
+        axes.fill_between(x, y.min(axis=0), y.max(axis=0), step="post", color=color, alpha=0.2, linewidth=0)
     axes.set_xscale("log")
+
+
+def plot_over_time(trials: dict, target: str, metric: str, output: Path) -> None:
+    figure, axes = plt.subplots(figsize=(10, 5))
+    draw_over_time(axes, trials, metric)
     axes.set_xlabel("Time in seconds (log scale)")
     axes.set_ylabel(f"{target} {metric} covered (llvm-cov)")
-    axes.set_title(f"{target}: {metric} covered over time, median and middle 50% of the trials")
+    axes.set_title(f"{target}: {metric} covered over time, median and range of the trials")
     axes.grid(True, alpha=0.3)
     axes.legend(loc="lower right")
     figure.tight_layout()
